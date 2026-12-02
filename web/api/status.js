@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       },
     });
 
-  // 1. ¿Ya existe el release con los clips?
+  // 1. ¿Ya existe el release con los resultados?
   const rel = await gh(`/repos/${repo}/releases/tags/${tag}`);
   if (rel.ok) {
     const release = await rel.json();
@@ -23,8 +23,7 @@ export default async function handler(req, res) {
       download_url: a.browser_download_url,
       size: a.size,
     }));
-    let video = {};
-    let moments = [];
+    // Modo clips: hay momentos.json con el ranking.
     const summaryAsset = (release.assets || []).find((a) => a.name === "momentos.json");
     if (summaryAsset) {
       const s = await gh(
@@ -33,17 +32,33 @@ export default async function handler(req, res) {
       );
       if (s.ok) {
         const j = await s.json();
-        video = j.video || {};
-        moments = j.moments || [];
+        return res.status(200).json({
+          status: "done",
+          mode: "clips",
+          release_url: release.html_url,
+          assets,
+          video: j.video || {},
+          moments: j.moments || [],
+        });
       }
     }
-    return res.status(200).json({
-      status: "done",
-      release_url: release.html_url,
-      assets,
-      video,
-      moments,
-    });
+    // Modo download: el release trae el video completo (video.mp4).
+    const videoAsset = (release.assets || []).find(
+      (a) => a.name === "video.mp4" || (/\.mp4$/i.test(a.name) && !/^clip_/i.test(a.name))
+    );
+    if (videoAsset) {
+      return res.status(200).json({
+        status: "done",
+        mode: "download",
+        release_url: release.html_url,
+        download_url: videoAsset.browser_download_url,
+        file_name: videoAsset.name,
+        size: videoAsset.size,
+      });
+    }
+    // Release existe pero sin los archivos esperados: la corrida termino
+    // sin producir nada util.
+    return res.status(200).json({ status: "failed" });
   }
 
   // 2. Si no, ¿cómo va la corrida del workflow?
