@@ -37,12 +37,6 @@ jobs:
           ffmpeg -version | head -1
           yt-dlp --version
 
-      - name: Cookies de YouTube
-        env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
-        run: |
-          if [ -n "$YT_COOKIES" ]; then printf '%s' "$YT_COOKIES" > cookies.txt; echo "Cookies guardadas"; else echo "Sin cookies, se intenta sin sesión"; fi
-
       - name: Analizar y cortar
         run: |
           python3 clip_finder.py --url "${{ inputs.url }}" \
