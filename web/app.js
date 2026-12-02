@@ -1,11 +1,14 @@
+const ytInput = document.getElementById("yturl");
+const driveInput = document.getElementById("driveurl");
 const form = document.getElementById("form");
-const urlInput = document.getElementById("url");
 const clipsSel = document.getElementById("clips");
 const lengthSel = document.getElementById("length");
 const goBtn = document.getElementById("go");
 const statusEl = document.getElementById("status");
 const errorEl = document.getElementById("error");
 const resultsEl = document.getElementById("results");
+const feedEl = document.getElementById("feed");
+const feedNoteEl = document.getElementById("feed-note");
 
 let pollTimer = null;
 let startedAt = null;
@@ -27,6 +30,106 @@ function elapsed() {
   return m > 0 ? `${m} min ${s % 60} s` : `${s} s`;
 }
 
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function fmtViews(n) {
+  n = Number(n || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(".", ",") + " mil M vistas";
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " M vistas";
+  if (n >= 1e3) return Math.round(n / 1e3) + " mil vistas";
+  return n + " vistas";
+}
+
+// ---------- Feed de virales ----------
+async function loadFeed() {
+  try {
+    const r = await fetch("/trending.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("sin datos");
+    const d = await r.json();
+    const videos = d.videos || [];
+    if (d.note) {
+      feedNoteEl.style.display = "block";
+      feedNoteEl.textContent = d.note;
+    } else if (d.generated_at) {
+      feedNoteEl.style.display = "block";
+      const when = new Date(d.generated_at);
+      feedNoteEl.textContent = "Actualizado: " + when.toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) + ".";
+    }
+    if (!videos.length) {
+      feedEl.innerHTML = `<p class="sec">Aun no hay videos virales en la lista. Mientras tanto, pega cualquier link de YouTube en el formulario de abajo.</p>`;
+      return;
+    }
+    feedEl.innerHTML = videos.map((v, i) => `
+      <div class="vcard" data-vid="${escapeHtml(v.id)}">
+        <img src="${escapeHtml(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <div class="body">
+          <div class="t">${escapeHtml(v.title)}</div>
+          <div class="m">${escapeHtml(v.channel)} &middot; ${fmtViews(v.views)}</div>
+          <div class="acts">
+            <a class="ytb" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">Ver en YouTube</a>
+            <button class="dlv" data-url="${escapeHtml(v.url)}">Bajar video</button>
+          </div>
+          <div class="dlmsg" style="display:none"></div>
+        </div>
+      </div>`).join("");
+    feedEl.querySelectorAll("button.dlv").forEach((b) => {
+      b.addEventListener("click", () => startDownload(b));
+    });
+  } catch (e) {
+    feedEl.innerHTML = `<p class="sec">No se pudo cargar la lista de virales por ahora. Puedes pegar cualquier link de YouTube en el formulario de abajo.</p>`;
+  }
+}
+
+async function startDownload(btn) {
+  const card = btn.closest(".vcard");
+  const msg = card.querySelector(".dlmsg");
+  const url = btn.dataset.url;
+  btn.disabled = true;
+  btn.textContent = "Pidiendo descarga…";
+  msg.style.display = "block";
+  msg.textContent = "Intentando bajar el video de YouTube…";
+  try {
+    const r = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "download", youtube_url: url }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "No se pudo iniciar la descarga");
+    const t0 = Date.now();
+    const timer = setInterval(async () => {
+      try {
+        const s = await fetch(`/api/status?tag=${encodeURIComponent(d.tag)}&since=${encodeURIComponent(d.since)}`);
+        const st = await s.json();
+        if (st.status === "done" && st.download_url) {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "Bajar video";
+          msg.innerHTML = `<a href="${st.download_url}">Descargar el video</a> (listo en ${Math.round((Date.now() - t0) / 1000)} s) &middot; <a href="${st.release_url}" target="_blank" rel="noopener">release</a>`;
+        } else if (st.status === "failed" || st.status === "failure") {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "Bajar video";
+          msg.textContent = "YouTube bloqueo la descarga desde el servidor. Abre el enlace y bajalo en tu telefono como siempre.";
+        } else {
+          msg.textContent = "Bajando el video… (" + Math.round((Date.now() - t0) / 1000) + " s)";
+        }
+      } catch (e) {
+        msg.textContent = "Esperando respuesta del servidor…";
+      }
+    }, 20000);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "Bajar video";
+    msg.textContent = "No se pudo iniciar la descarga: " + err.message;
+  }
+}
+
+// ---------- Resultados de clips ----------
 function renderResults(data) {
   const v = data.video;
   const clips = data.moments || [];
@@ -46,7 +149,7 @@ function renderResults(data) {
       <div class="actions">
         ${a ? `<a class="dl" href="${a.download_url}" download="${c.file}">Descargar clip</a>` : ""}
         ${a ? `<button class="cp" data-url="${a.download_url}">Copiar enlace</button>` : ""}
-        <a class="yt" href="${c.youtube_url}" target="_blank" rel="noopener">Ver momento en YouTube</a>
+        ${c.youtube_url ? `<a class="yt" href="${c.youtube_url}" target="_blank" rel="noopener">Ver momento en YouTube</a>` : ""}
       </div>
     </div>`;
   });
@@ -60,12 +163,6 @@ function renderResults(data) {
       setTimeout(() => { b.textContent = "Copiar enlace"; }, 2000);
     });
   });
-}
-
-function escapeHtml(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
 }
 
 async function poll(tag, since) {
@@ -84,13 +181,13 @@ async function poll(tag, since) {
       clearInterval(pollTimer);
       goBtn.disabled = false;
       goBtn.textContent = "Sacar los mejores momentos";
-      showError("El analisis fallo. Revisa que el link sea un video publico de YouTube e intentalo de nuevo.");
+      showError("El analisis fallo. Revisa que el link de Drive sea publico (cualquier persona con el enlace) y que el link de YouTube sea un video publico, e intentalo de nuevo.");
       return;
     }
     const stage = d.status === "queued" ? "En cola, esperando un trabajador libre…"
-      : d.status === "in_progress" ? "Analizando el video y cortando los clips…"
+      : d.status === "in_progress" ? "Bajando tu video de Drive y cortando los clips…"
       : "Trabajando…";
-    showStatus(`<span class="spin"></span>${stage} (${elapsed()})<br><span style="color:var(--muted);font-size:13px">En videos largos puede tardar varios minutos. Puedes cerrar y volver luego: los clips quedan guardados.</span>`);
+    showStatus(`<span class="spin"></span>${stage} (${elapsed()})<br><span style="color:var(--muted);font-size:13px">Puede tardar varios minutos. Puedes cerrar y volver luego: los clips quedan guardados.</span>`);
   } catch (e) {
     showStatus(`<span class="spin"></span>Esperando respuesta del servidor… (${elapsed()})`);
   }
@@ -101,9 +198,14 @@ form.addEventListener("submit", async (e) => {
   hideError();
   resultsEl.style.display = "none";
   resultsEl.innerHTML = "";
-  const url = urlInput.value.trim();
-  if (!/youtu\.?be/.test(url)) {
+  const youtube_url = ytInput.value.trim();
+  const drive_url = driveInput.value.trim();
+  if (!/youtu\.?be/.test(youtube_url)) {
     showError("Ese link no parece de YouTube. Pega la URL completa del video.");
+    return;
+  }
+  if (!/drive\.google\.com/.test(drive_url)) {
+    showError("Ese link no parece de Google Drive. Sube el video a tu Drive y pega el enlace para compartir.");
     return;
   }
   goBtn.disabled = true;
@@ -114,7 +216,7 @@ form.addEventListener("submit", async (e) => {
     const r = await fetch("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, clips: Number(clipsSel.value), length: Number(lengthSel.value) }),
+      body: JSON.stringify({ mode: "clips", youtube_url, drive_url, clips: Number(clipsSel.value), length: Number(lengthSel.value) }),
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "No se pudo iniciar el analisis");
@@ -128,3 +230,5 @@ form.addEventListener("submit", async (e) => {
     showError("No se pudo iniciar el analisis: " + err.message);
   }
 });
+
+loadFeed();

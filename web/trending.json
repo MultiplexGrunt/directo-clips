@@ -1,0 +1,6 @@
+{
+  "generated_at": "2026-12-02T07:55:38.165560+00:00",
+  "source": "none",
+  "videos": [],
+  "note": "YouTube ya no publica la pagina de tendencias que yt-dlp podia leer; para llenar esta lista hace falta una llave gratuita de YouTube Data API (mostPopular por region). Mientras tanto, pega cualquier link de YouTube en el formulario de abajo."
+}

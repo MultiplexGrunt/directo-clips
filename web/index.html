@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Directo Clips — Mejores momentos de YouTube para Reels</title>
+<title>Directo Clips — Virales y mejores momentos para Reels</title>
 <style>
   :root { --bg:#0F0E08; --cream:#F1D796; --gold:#F2B01E; --gold2:#FFCD28; --card:#1B1912; --muted:#A99F83; --line:#2E2A1E; }
   * { box-sizing:border-box; }
@@ -12,9 +12,13 @@
   h1 { margin:0; font-size:30px; letter-spacing:.5px; }
   h1 span { color:var(--gold); }
   p.sub { color:var(--muted); margin:8px 0 24px; line-height:1.5; }
+  h2 { font-size:20px; margin:28px 0 4px; }
+  h2 span { color:var(--gold); }
+  p.sec { color:var(--muted); font-size:14px; margin:0 0 14px; line-height:1.5; }
   label { display:block; font-size:13px; color:var(--cream); margin:16px 0 6px; }
   input[type=url] { width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:16px; }
   input[type=url]:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+  .hint { color:var(--muted); font-size:13px; margin:6px 0 0; line-height:1.5; }
   .row { display:flex; gap:12px; }
   .row > div { flex:1; }
   select { width:100%; padding:11px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:15px; }
@@ -39,19 +43,52 @@
   .clip a.dl { background:var(--gold); color:#111; }
   .clip button.cp { background:transparent; color:var(--cream); border:1px solid var(--line); }
   .clip a.yt { color:var(--muted); font-size:13px; align-self:center; }
+  .feed { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px) { .feed { grid-template-columns:1fr; } }
+  .vcard { border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; display:flex; flex-direction:column; }
+  .vcard img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#000; }
+  .vcard .body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .vcard .t { font-size:15px; font-weight:700; line-height:1.35; }
+  .vcard .m { color:var(--muted); font-size:13px; }
+  .vcard .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:8px; }
+  .vcard a.ytb, .vcard button.dlv { padding:8px 12px; border-radius:9px; font-size:13.5px; font-weight:600; text-decoration:none; cursor:pointer; }
+  .vcard a.ytb { background:transparent; color:var(--cream); border:1px solid var(--line); }
+  .vcard button.dlv { background:var(--gold); color:#111; border:0; }
+  .vcard button.dlv:disabled { opacity:.55; cursor:wait; }
+  .vcard .dlmsg { font-size:13px; color:var(--muted); line-height:1.45; }
+  .vcard .dlmsg a { color:var(--gold); }
+  #feed-note { color:var(--muted); font-size:13.5px; line-height:1.55; border:1px dashed var(--line); border-radius:12px; padding:12px 14px; }
   footer { margin-top:34px; color:var(--muted); font-size:12.5px; line-height:1.6; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>DIRECTO <span>CLIPS</span></h1>
-  <p class="sub">Pega el link de un video largo de YouTube y te entrego sus mejores
-  momentos cortados en vertical, listos para subir a Reels. Uso las propias
-  metricas del video: lo mas repetido, los picos de energia y lo mas comentado.</p>
+  <p class="sub">Los videos mas virales del mundo y sus mejores momentos
+  cortados en vertical, listos para subir a Reels. Tu bajas el video en tu
+  telefono, lo subes a tu Drive y la app usa las propias metricas del video
+  (lo mas repetido, los picos de energia y lo mas comentado) para sacar los
+  cortes.</p>
+
+  <h2>Virales <span>ahora</span></h2>
+  <p class="sec">Los videos mas vistos del momento en todo el mundo. Toca
+  “Bajar video” para intentarlo directo desde aqui, o abre el enlace y
+  bajalo en tu telefono como siempre.</p>
+  <div id="feed-note" style="display:none"></div>
+  <div class="feed" id="feed"></div>
+
+  <h2>Procesa <span>tu video</span></h2>
+  <p class="sec">1) Baja el video en tu telefono. 2) Subelo a tu Google
+  Drive con acceso “cualquier persona con el enlace”. 3) Pega aqui el link
+  de YouTube (para las metricas) y el link de Drive (el archivo).</p>
 
   <form id="form">
-    <label for="url">Link de YouTube</label>
-    <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+    <label for="yturl">Link de YouTube (para las metricas)</label>
+    <input id="yturl" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+    <label for="driveurl">Link de Google Drive (el archivo de video)</label>
+    <input id="driveurl" type="url" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" required>
+    <p class="hint">El archivo debe ser publico: en Drive, “Compartir” →
+    “Cualquier persona con el enlace”. Sin eso el sistema no puede bajarlo.</p>
     <div class="row">
       <div>
         <label for="clips">Cuantos clips</label>
@@ -80,12 +117,13 @@
   <div id="results"></div>
 
   <footer>
-    El analisis puede tardar varios minutos en videos largos (descarga +
-    analisis de audio). Puedes cerrar esta pagina y volver con el mismo
-    enlace cuando termine: los clips quedan publicados en el release del
-    repositorio. Los clips son fragmentos del video original; para
-    publicarlos en Facebook conviene usar conciertos grabados por fans o
-    de TV.
+    El analisis puede tardar varios minutos (bajada de Drive + analisis de
+    audio). Puedes cerrar esta pagina y volver luego: los clips quedan
+    publicados en el release del repositorio. La descarga directa desde
+    YouTube a veces la bloquea el propio YouTube; en ese caso usa el enlace
+    y bajalo en tu telefono. Los clips son fragmentos del video original;
+    para publicarlos en Facebook conviene usar conciertos grabados por fans
+    o de TV.
   </footer>
 </div>
 <script src="app.js"></script>
