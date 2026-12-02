@@ -1,11 +1,44 @@
+# Directo Clips — workflow v2 (pivote 2026-12-02)
+#
+# YouTube bloquea las descargas desde servidores con el experimento
+# SABR-only ("Only images are available"). Por eso el video ya NO se baja
+# de YouTube: Oscar lo baja en su telefono, lo sube a su Google Drive y
+# pega el enlace. El workflow solo toma las metricas del video en YouTube
+# (heatmap, comentarios) y corta el archivo de Drive.
+#
+# Modos (workflow_dispatch):
+#   clips     — baja el video de Drive + metricas de YouTube + corta clips
+#               verticales y los publica como release (modo principal).
+#   download  — intenta bajar el video completo de YouTube y publicarlo
+#               como release (best-effort: YouTube lo bloquea a veces).
+#   trending  — actualiza web/trending.json (lista de virales) y la
+#               commitea a main; Vercel redespliega sola.
+# Ademas corre solo cada 6 h (schedule) para actualizar los virales.
+#
+# Corre en el runner propio popo-vm (self-hosted): ffmpeg, python3,
+# yt-dlp y gh ya estan instalados en la VM; no hay setup-python,
+# ni pip install, ni Docker, ni cookies.
 name: Sacar clips
 
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: "URL del video de YouTube"
+      mode:
+        description: "Modo: clips | download | trending"
         required: true
+        default: "clips"
+        type: choice
+        options:
+          - clips
+          - download
+          - trending
+      youtube_url:
+        description: "URL del video de YouTube (metricas; tambien para modo download)"
+        required: false
+        type: string
+      drive_url:
+        description: "Enlace de Google Drive con el archivo de video (modo clips)"
+        required: false
         type: string
       clips:
         description: "Numero de clips"
@@ -18,28 +51,54 @@ on:
         default: "30"
         type: string
       tag:
-        description: "Tag del release donde se publican los clips"
-        required: true
+        description: "Tag del release donde se publican los clips o el video"
+        required: false
         type: string
+  schedule:
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: write
 
 jobs:
   clips:
+    if: ${{ inputs.mode == 'clips' }}
     runs-on: self-hosted
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validar entradas
+        run: |
+          test -n "${{ inputs.youtube_url }}" || { echo "Falta youtube_url"; exit 1; }
+          test -n "${{ inputs.drive_url }}" || { echo "Falta drive_url"; exit 1; }
+          test -n "${{ inputs.tag }}" || { echo "Falta tag"; exit 1; }
+
       - name: Herramientas
         run: |
           ffmpeg -version | head -1
           yt-dlp --version
+          gh --version | head -1
+
+      - name: Bajar video de Drive
+        run: |
+          mkdir -p work
+          python3 drive_download.py --url "${{ inputs.drive_url }}" \
+            --out work/video.mp4
+
+      - name: Metricas de YouTube
+        run: |
+          yt-dlp --skip-download --dump-json --write-comments \
+            --extractor-args youtube:max_comments=300 \
+            "${{ inputs.youtube_url }}" > work/metrics.json \
+            || echo '{}' > work/metrics.json
+          echo "Metricas guardadas (si el archivo es {}, se usa solo volumen)."
 
       - name: Analizar y cortar
         run: |
-          python3 clip_finder.py --url "${{ inputs.url }}" \
+          python3 clip_finder.py --file work/video.mp4 \
+            --metrics work/metrics.json \
+            --url "${{ inputs.youtube_url }}" \
             --clips "${{ inputs.clips }}" --length "${{ inputs.length }}" \
             --out out
 
@@ -49,5 +108,60 @@ jobs:
         run: |
           gh release create "${{ inputs.tag }}" out/clip_*.mp4 out/thumb_*.jpg \
             out/momentos.json out/release_notes.md \
-            --title "Clips - ${{ inputs.url }}" \
+            --title "Clips - ${{ inputs.youtube_url }}" \
             --notes-file out/release_notes.md
+
+  download:
+    if: ${{ inputs.mode == 'download' }}
+    runs-on: self-hosted
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar entradas
+        run: |
+          test -n "${{ inputs.youtube_url }}" || { echo "Falta youtube_url"; exit 1; }
+          test -n "${{ inputs.drive_url }}" || { echo "Falta drive_url"; exit 1; }
+
+      - name: Herramientas
+        run: |
+          ffmpeg -version | head -1
+          yt-dlp --version
+          gh --version | head -1
+
+      - name: Bajar video de YouTube (best-effort)
+        run: |
+          yt-dlp -f "bv[height<=720]+ba/b[height<=720]" \
+            --merge-output-format mp4 -o video.mp4 \
+            "${{ inputs.youtube_url }}"
+
+      - name: Publicar video
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ inputs.tag }}" video.mp4 \
+            --title "Video - ${{ inputs.youtube_url }}" \
+            --notes "Video completo descargado de YouTube: ${{ inputs.youtube_url }}"
+
+  trending:
+    if: ${{ inputs.mode == 'trending' || github.event_name == 'schedule' }}
+    runs-on: self-hosted
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Herramientas
+        run: |
+          yt-dlp --version
+
+      - name: Actualizar virales
+        run: |
+          python3 trending.py --out web/trending.json
+
+      - name: Publicar cambios
+        run: |
+          git config user.name "directo-clips-bot"
+          git config user.email "bot@directo-clips.local"
+          git add web/trending.json
+          git diff --cached --quiet || git commit -m "Actualiza virales [skip ci]"
+          git push
