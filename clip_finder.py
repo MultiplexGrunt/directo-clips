@@ -22,6 +22,8 @@ import time
 
 YTDLP = ["yt-dlp", "--no-warnings"]
 ANDROID = ["--extractor-args", "youtube:player_client=android"]
+# Cliente web explicito: con el plugin bgutil-ytdlp-pot-provider instalado
+# (ver workflow), yt-dlp genera PO tokens y YouTube no lo marca como bot.
 
 
 def sh(cmd, timeout=None):
@@ -31,7 +33,8 @@ def sh(cmd, timeout=None):
 def ytdlp(args, timeout=None):
     """yt-dlp con reintentos: las verificaciones de bot de YouTube llegan en
     oleadas y suelen pasar en un minuto. Se alterna cliente web y Android."""
-    attempts = [[], ANDROID, [], ANDROID]
+    WEB = ["--extractor-args", "youtube:player_client=web"]
+    attempts = [WEB, ANDROID, WEB, ANDROID]
     last = None
     for i, extra in enumerate(attempts):
         r = sh(YTDLP + extra + args, timeout=timeout)
