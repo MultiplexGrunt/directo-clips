@@ -21,9 +21,10 @@ import sys
 import time
 
 YTDLP = ["yt-dlp"]
-ANDROID = ["--extractor-args", "youtube:player_client=android"]
-# Cliente web explicito: con el plugin bgutil-ytdlp-pot-provider instalado
-# (ver workflow), yt-dlp genera PO tokens y YouTube no lo marca como bot.
+# El bloqueo de bot de YouTube afecta distinto a cada cliente: se prueban
+# varios (web, Android, TV, iOS, web_embedded, mweb) hasta que uno pase.
+# Nota: el servidor de PO tokens (bgutil) se probó el 2026-12-01 y YouTube
+# siguió bloqueando igual, así que ya no se depende de él.
 
 
 def sh(cmd, timeout=None):
@@ -31,10 +32,11 @@ def sh(cmd, timeout=None):
 
 
 def ytdlp(args, timeout=None):
-    """yt-dlp con reintentos: las verificaciones de bot de YouTube llegan en
-    oleadas y suelen pasar en un minuto. Se alterna cliente web y Android."""
-    WEB = ["--extractor-args", "youtube:player_client=web"]
-    attempts = [WEB, ANDROID, WEB, ANDROID]
+    """yt-dlp con reintentos: se prueban varios clientes de YouTube porque el
+    bloqueo de bot no afecta igual a todos; los de TV/iOS a veces pasan sin
+    inicio de sesión."""
+    attempts = [["--extractor-args", f"youtube:player_client={c}"]
+                for c in ("web", "android", "tv", "ios", "web_embedded", "mweb")]
     last = None
     for i, extra in enumerate(attempts):
         r = sh(YTDLP + extra + args, timeout=timeout)
