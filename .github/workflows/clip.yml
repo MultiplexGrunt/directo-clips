@@ -1,0 +1,57 @@
+name: Sacar clips
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "URL del video de YouTube"
+        required: true
+        type: string
+      clips:
+        description: "Numero de clips"
+        required: false
+        default: "5"
+        type: string
+      length:
+        description: "Duracion de cada clip en segundos"
+        required: false
+        default: "30"
+        type: string
+      tag:
+        description: "Tag del release donde se publican los clips"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Herramientas
+        run: |
+          ffmpeg -version | head -1
+          pip install -U yt-dlp
+
+      - name: Analizar y cortar
+        run: |
+          python3 clip_finder.py --url "${{ inputs.url }}" \
+            --clips "${{ inputs.clips }}" --length "${{ inputs.length }}" \
+            --out out
+
+      - name: Publicar clips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.tag }}" out/clip_*.mp4 out/thumb_*.jpg \
+            out/momentos.json out/release_notes.md \
+            --title "Clips - ${{ inputs.url }}" \
+            --notes-file out/release_notes.md
