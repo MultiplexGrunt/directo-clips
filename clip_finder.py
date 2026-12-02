@@ -34,12 +34,16 @@ def sh(cmd, timeout=None):
 def ytdlp(args, timeout=None):
     """yt-dlp con reintentos: se prueban varios clientes de YouTube porque el
     bloqueo de bot no afecta igual a todos; los de TV/iOS a veces pasan sin
-    inicio de sesión."""
+    inicio de sesión. Si existe cookies.txt (de las cookies de YouTube de
+    Oscar, guardadas como secreto YT_COOKIES del repo), se usa en todos los
+    intentos: es como entrar con su sesión y YouTube no marca bot."""
+    base = YTDLP + (["--cookies", "cookies.txt"]
+                    if os.path.exists("cookies.txt") else [])
     attempts = [["--extractor-args", f"youtube:player_client={c}"]
                 for c in ("web", "android", "tv", "ios", "web_embedded", "mweb")]
     last = None
     for i, extra in enumerate(attempts):
-        r = sh(YTDLP + extra + args, timeout=timeout)
+        r = sh(base + extra + args, timeout=timeout)
         if r.returncode == 0:
             return r
         last = r
