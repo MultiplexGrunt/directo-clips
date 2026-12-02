@@ -49,7 +49,7 @@ def ytdlp(args, timeout=None):
         last = r
         err = (r.stderr or "").lower()
         if ("bot" in err or "sign in" in err or "not available" in err
-                or "reload" in err):
+                or "reload" in err or "remote end closed" in err):
             print(f"Intento {i + 1} fallo; esperando 15 s y reintentando...",
                   flush=True)
             time.sleep(15)
