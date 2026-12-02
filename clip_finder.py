@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 
-YTDLP = ["yt-dlp", "--no-warnings"]
+YTDLP = ["yt-dlp"]
 ANDROID = ["--extractor-args", "youtube:player_client=android"]
 # Cliente web explicito: con el plugin bgutil-ytdlp-pot-provider instalado
 # (ver workflow), yt-dlp genera PO tokens y YouTube no lo marca como bot.
