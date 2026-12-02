@@ -1,6 +1,17 @@
 #!/usr/bin/env python3
 """Directo Clips: saca los mejores momentos de un video largo de YouTube.
 
+Dos modos:
+  1. --url URL : descarga el video de YouTube y lo analiza (modo original;
+     hoy YouTube bloquea la descarga con el experimento SABR-only).
+  2. --file VIDEO --metrics METRICS.json [--url URL] : usa un archivo de
+     video ya descargado (p. ej. el que Oscar subio a su Drive) y las
+     metricas del video en YouTube pre-obtenidas con
+     `yt-dlp --skip-download --dump-json --write-comments URL`
+     (heatmap, comentarios, capitulos). Si no hay metricas, se usa solo
+     la energia del audio. Este es el modo del pivote 2026-12-02: YouTube
+     ya no entrega el video, solo las metricas.
+
 Senales que combina (en orden de peso):
   1. El heatmap de YouTube ("Mas reproducido") que expone yt-dlp.
   2. La energia del audio por segundo (picos = aplausos, coros que explotan,
@@ -49,7 +60,7 @@ def ytdlp(args, timeout=None):
         last = r
         err = (r.stderr or "").lower()
         if ("bot" in err or "sign in" in err or "not available" in err
-                or "reload" in err or "remote end closed" in err):
+                or "reload" in err):
             print(f"Intento {i + 1} fallo; esperando 15 s y reintentando...",
                   flush=True)
             time.sleep(15)
@@ -147,23 +158,11 @@ def loudness_per_second(video_path, workdir):
     return out
 
 
-def comment_density(url, duration):
+def comment_buckets(comments, duration):
     """Cuenta menciones de timestamps en comentarios. Devuelve dict bucket(30s)->conteo."""
-    try:
-        r = ytdlp(["--write-comments", "--skip-download",
-                   "--extractor-args", "youtube:max_comments=300",
-                   "--dump-json", "--no-download", url], timeout=600)
-        if r.returncode != 0:
-            return {}
-        info = json.loads(r.stdout)
-    except Exception as e:  # noqa: BLE001 - los comentarios son una senal opcional
-        print("Aviso: no se pudieron leer comentarios:", e, flush=True)
-        return {}
-    comments = info.get("comments") or []
-    print(f"Comentarios leidos: {len(comments)}", flush=True)
     pat = re.compile(r"(?:(\d+):)?(\d{1,2}):(\d{2})\b")
     buckets = {}
-    for c in comments:
+    for c in comments or []:
         text = c.get("text") or ""
         seen = set()
         for m in pat.finditer(text):
@@ -180,6 +179,34 @@ def comment_density(url, duration):
                 buckets[b] = buckets.get(b, 0) + 1
                 seen.add(b)
     return buckets
+
+
+def comment_density(url, duration):
+    """Cuenta menciones de timestamps en comentarios. Devuelve dict bucket(30s)->conteo."""
+    try:
+        r = ytdlp(["--write-comments", "--skip-download",
+                   "--extractor-args", "youtube:max_comments=300",
+                   "--dump-json", "--no-download", url], timeout=600)
+        if r.returncode != 0:
+            return {}
+        info = json.loads(r.stdout)
+    except Exception as e:  # noqa: BLE001 - los comentarios son una senal opcional
+        print("Aviso: no se pudieron leer comentarios:", e, flush=True)
+        return {}
+    comments = info.get("comments") or []
+    print(f"Comentarios leidos: {len(comments)}", flush=True)
+    return comment_buckets(comments, duration)
+
+
+def ffprobe_duration(video_path):
+    """Duracion en segundos de un archivo local (ffprobe)."""
+    r = sh(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", video_path],
+           timeout=120)
+    try:
+        return float((r.stdout or "").strip())
+    except ValueError:
+        return 0.0
 
 
 def heat_in_window(heatmap, start, end):
@@ -270,32 +297,75 @@ def thumb(video_path, at, out_path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", required=True)
+    ap.add_argument("--url", help="URL del video de YouTube (modo descarga)")
+    ap.add_argument("--file", help="Archivo de video local (modo pivote)")
+    ap.add_argument("--metrics",
+                    help="JSON con las metricas de YouTube (dump-json de "
+                         "yt-dlp: heatmap, comentarios, capitulos)")
     ap.add_argument("--clips", type=int, default=5)
     ap.add_argument("--length", type=int, default=30)
     ap.add_argument("--out", default="out")
     args = ap.parse_args()
+    if not args.url and not args.file:
+        raise SystemExit("Pasa --url (descargar de YouTube) o --file "
+                         "(archivo local). En modo local, --url es opcional "
+                         "y solo se usa para subtitulos y enlaces.")
     os.makedirs(args.out, exist_ok=True)
     workdir = os.path.join(args.out, "_work")
     os.makedirs(workdir, exist_ok=True)
 
-    info = get_info(args.url)
-    title = info.get("title") or "Video de YouTube"
-    duration = float(info.get("duration") or 0)
+    info = {}
+    if args.metrics:
+        with open(args.metrics, encoding="utf-8") as f:
+            info = json.load(f)
+    vtt = None
+    if args.file:
+        # --- modo pivote: el video ya lo bajo Oscar; solo se usan metricas ---
+        video_path = args.file
+        if not os.path.exists(video_path):
+            raise SystemExit(f"No existe el archivo local: {video_path}")
+        title = info.get("title") or os.path.basename(video_path)
+        duration = float(info.get("duration") or 0) or ffprobe_duration(video_path)
+        if duration <= 0:
+            raise SystemExit("No se pudo determinar la duracion del archivo.")
+        heatmap = info.get("heatmap") or []
+        chapters = info.get("chapters") or []
+        comments = info.get("comments") or []
+        print(f"Video local: {title} ({fmt_hms(duration)})", flush=True)
+        print(f"Heatmap: {'si' if heatmap else 'no'} ({len(heatmap)} marcadores); "
+              f"capitulos: {len(chapters)}; comentarios: {len(comments)}", flush=True)
+        if args.url:
+            # subtitulos opcionales: solo si YouTube los entrega
+            try:
+                vtt = download_subs(args.url, os.path.join(workdir, "subs"))
+            except Exception as e:  # noqa: BLE001 - subtitulos opcionales
+                print("Aviso: no se pudieron bajar subtitulos:", e, flush=True)
+                vtt = None
+        loud = loudness_per_second(video_path, workdir)
+        buckets = comment_buckets(comments, duration)
+    else:
+        # --- modo original: descargar todo de YouTube ---
+        info = get_info(args.url)
+        title = info.get("title") or "Video de YouTube"
+        duration = float(info.get("duration") or 0)
+        if duration < args.length * 2:
+            raise SystemExit("El video es demasiado corto para sacar clips.")
+        heatmap = info.get("heatmap") or []
+        chapters = info.get("chapters") or []
+        print(f"Video: {title} ({fmt_hms(duration)}, "
+              f"{info.get('view_count') or '?'} vistas)", flush=True)
+        print(f"Heatmap: {'si' if heatmap else 'no'} ({len(heatmap)} marcadores); "
+              f"capitulos: {len(chapters)}", flush=True)
+
+        video_path = os.path.join(workdir, "video.mp4")
+        download_video(args.url, video_path)
+        vtt = download_subs(args.url, os.path.join(workdir, "subs"))
+        loud = loudness_per_second(video_path, workdir)
+        buckets = comment_density(args.url, duration)
+
     if duration < args.length * 2:
         raise SystemExit("El video es demasiado corto para sacar clips.")
-    heatmap = info.get("heatmap") or []
-    chapters = info.get("chapters") or []
-    print(f"Video: {title} ({fmt_hms(duration)}, "
-          f"{info.get('view_count') or '?'} vistas)", flush=True)
-    print(f"Heatmap: {'si' if heatmap else 'no'} ({len(heatmap)} marcadores); "
-          f"capitulos: {len(chapters)}", flush=True)
-
-    video_path = os.path.join(workdir, "video.mp4")
-    download_video(args.url, video_path)
-    vtt = download_subs(args.url, os.path.join(workdir, "subs"))
-    loud = loudness_per_second(video_path, workdir)
-    buckets = comment_density(args.url, duration)
+    video_url = args.url or ""
 
     # --- puntuacion por ventana ---
     step = 5
@@ -378,7 +448,8 @@ def main():
             "end_hms": fmt_hms(e),
             "score": round(score, 2),
             "reason": reasons[dom],
-            "youtube_url": f"{args.url}&t={s}s" if "?" in args.url else f"{args.url}?t={s}s",
+            "youtube_url": (f"{video_url}&t={s}s" if "?" in video_url
+                          else f"{video_url}?t={s}s") if video_url else "",
         })
 
     summary = {
@@ -387,7 +458,7 @@ def main():
             "uploader": info.get("uploader"),
             "duration": duration,
             "duration_hms": fmt_hms(duration),
-            "url": args.url,
+            "url": video_url,
             "view_count": info.get("view_count"),
             "heatmap_available": bool(heatmap),
         },
@@ -396,7 +467,7 @@ def main():
     with open(os.path.join(args.out, "momentos.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
     notes = [f"# Clips de: {title}", "",
-             f"Video original: {args.url}", ""]
+             f"Video original: {video_url or title}", ""]
     for m in moments:
         notes.append(f"{m['rank']}. {m['start_hms']} - {m['end_hms']} "
                      f"({m['reason']}, puntaje {m['score']}) — {m['file']}")
