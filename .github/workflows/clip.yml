@@ -39,7 +39,7 @@ jobs:
       - name: Herramientas
         run: |
           ffmpeg -version | head -1
-          pip install -U yt-dlp
+          pip install -U yt-dlp bgutil-ytdlp-pot-provider
 
       - name: Analizar y cortar
         run: |
