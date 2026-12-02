@@ -1,1 +1,48 @@
-IyBEaXJlY3RvIENsaXBzCgpQZWdhIGVsIGxpbmsgZGUgdW4gdmlkZW8gbGFyZ28gZGUgWW91VHViZSB5IHJlY2liZSBzdXMgbWVqb3JlcyBtb21lbnRvcwpjb3J0YWRvcyBlbiB2ZXJ0aWNhbCAoMTA4MHgxOTIwKSwgbGlzdG9zIHBhcmEgc3ViaXIgYSBSZWVscywgU2hvcnRzIG8gVGlrVG9rLgoKIyMgQ29tbyBmdW5jaW9uYQoKYGNsaXBfZmluZGVyLnB5YCBjb21iaW5hIGxhcyBtZXRyaWNhcyBkZWwgcHJvcGlvIHZpZGVvOgoKMS4gKipFbCBncmFmaWNvICJNYXMgcmVwcm9kdWNpZG8iIGRlIFlvdVR1YmUqKiAoaGVhdG1hcCBxdWUgZXhwb25lIHl0LWRscCkuCjIuICoqTGEgZW5lcmdpYSBkZWwgYXVkaW8qKiBwb3Igc2VndW5kbzogYXBsYXVzb3MsIGNvcm9zIHF1ZSBleHBsb3Rhbiwgc29sb3MuCjMuICoqQ29tZW50YXJpb3MgY29uIHRpbWVzdGFtcHMqKiAoImVsIHNvbG8gZGVsIDI6MzQiKS4KNC4gKipDYXBpdHVsb3MqKiBkZWwgdmlkZW86IGxvcyBjb3J0ZXMgY2FlbiBjZXJjYSBkZWwgaW5pY2lvIGRlIHVuIHRlbWEuCgpDYWRhIG1vbWVudG8gcmVjaWJlIHVuIHB1bnRhamUgeSB1biBtb3Rpdm8uIExvcyBjbGlwcyBzZSBjb3J0YW4gY29uIGZmbXBlZwplbiB2ZXJ0aWNhbCwgY29uIHN1YnRpdHVsb3MgcXVlbWFkb3MgY3VhbmRvIFlvdVR1YmUgdGllbmUgc3VidGl0dWxvcwphdXRvbWF0aWNvcy4KCiMjIFVzbwoKIyMjIERlc2RlIGxhIHdlYgoKQWJyZSBsYSBhcHAgKGNhcnBldGEgYHdlYi9gLCBkZXNwbGVnYWRhIGVuIFZlcmNlbCksIHBlZ2EgbGEgVVJMLCBlbGlnZQpjdWFudG9zIGNsaXBzIHF1aWVyZXMgeSBkZSBjdWFudG9zIHNlZ3VuZG9zLiBMYSBhcHAgZGlzcGFyYSBlc3RlIHdvcmtmbG93CnkgdGUgbXVlc3RyYSBsb3MgY2xpcHMgY3VhbmRvIHRlcm1pbmFuLCBjb24gc3UgbWludXRvLCBwdW50YWplIHkgbW90aXZvLAp5IGVsIGJvdG9uIGRlIGRlc2NhcmdhIGRlIGNhZGEgdW5vLgoKIyMjIE1hbnVhbCAoR2l0SHViIEFjdGlvbnMpCgpBY3Rpb25zIC0+ICJTYWNhciBjbGlwcyIgLT4gUnVuIHdvcmtmbG93LCBjb24gbGEgVVJMLCBlbCBudW1lcm8gZGUgY2xpcHMsCmxhIGR1cmFjaW9uIHkgdW4gdGFnIChlai4gYGNsaXBzLTIwMjYxMjAxLTE4MzAtYWIxMmApLiBMb3MgY2xpcHMgcXVlZGFuCmVuIGVsIHJlbGVhc2UgY29uIGVzZSB0YWcuCgojIyMgTG9jYWwKCmBgYGJhc2gKcGlwIGluc3RhbGwgeXQtZGxwCnB5dGhvbjMgY2xpcF9maW5kZXIucHkgLS11cmwgImh0dHBzOi8vd3d3LnlvdXR1YmUuY29tL3dhdGNoP3Y9Li4uIiBcCiAgLS1jbGlwcyA1IC0tbGVuZ3RoIDMwIC0tb3V0IG91dApgYGAKCiMjIExpbWl0ZXMgaG9uZXN0b3MKCi0gRWwgaGVhdG1hcCBzb2xvIGV4aXN0ZSBlbiB2aWRlb3MgY29uIHN1ZmljaWVudGVzIHZpc3RhcyB5IHJldGVuY2lvbi4KICBTaW4gZWwsIGVsIGFuYWxpc2lzIHNlIGFwb3lhIGVuIHZvbHVtZW4sIGNvbWVudGFyaW9zIHkgY2FwaXR1bG9zLgotIExvcyBjbGlwcyBzb24gZnJhZ21lbnRvcyBkZWwgdmlkZW8gb3JpZ2luYWw6IHBhcmEgcHVibGljYXJsb3MgZW4KICBGYWNlYm9vayBjb252aWVuZSB1c2FyIGNvbmNpZXJ0b3MgZ3JhYmFkb3MgcG9yIGZhbnMgbyBkZSBUViwgaWd1YWwgcXVlCiAgY29uIGN1YWxxdWllciBvdHJvIGNvbnRlbmlkbyBjb24gZGVyZWNob3MuCg==
+# Directo Clips
+
+Pega el link de un video largo de YouTube y recibe sus mejores momentos
+cortados en vertical (1080x1920), listos para subir a Reels, Shorts o TikTok.
+
+## Como funciona
+
+`clip_finder.py` combina las metricas del propio video:
+
+1. **El grafico "Mas reproducido" de YouTube** (heatmap que expone yt-dlp).
+2. **La energia del audio** por segundo: aplausos, coros que explotan, solos.
+3. **Comentarios con timestamps** ("el solo del 2:34").
+4. **Capitulos** del video: los cortes caen cerca del inicio de un tema.
+
+Cada momento recibe un puntaje y un motivo. Los clips se cortan con ffmpeg
+en vertical, con subtitulos quemados cuando YouTube tiene subtitulos
+automaticos.
+
+## Uso
+
+### Desde la web
+
+Abre la app (carpeta `web/`, desplegada en Vercel), pega la URL, elige
+cuantos clips quieres y de cuantos segundos. La app dispara este workflow
+y te muestra los clips cuando terminan, con su minuto, puntaje y motivo,
+y el boton de descarga de cada uno.
+
+### Manual (GitHub Actions)
+
+Actions -> "Sacar clips" -> Run workflow, con la URL, el numero de clips,
+la duracion y un tag (ej. `clips-20261201-1830-ab12`). Los clips quedan
+en el release con ese tag.
+
+### Local
+
+```bash
+pip install yt-dlp
+python3 clip_finder.py --url "https://www.youtube.com/watch?v=..." \
+  --clips 5 --length 30 --out out
+```
+
+## Limites honestos
+
+- El heatmap solo existe en videos con suficientes vistas y retencion.
+  Sin el, el analisis se apoya en volumen, comentarios y capitulos.
+- Los clips son fragmentos del video original: para publicarlos en
+  Facebook conviene usar conciertos grabados por fans o de TV, igual que
+  con cualquier otro contenido con derechos.
