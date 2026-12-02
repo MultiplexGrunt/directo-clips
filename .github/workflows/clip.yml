@@ -155,6 +155,8 @@ jobs:
           yt-dlp --version
 
       - name: Actualizar virales
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: |
           python3 trending.py --out web/trending.json
 
