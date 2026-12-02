@@ -1,6 +1,359 @@
 {
-  "generated_at": "2026-12-02T07:55:38.165560+00:00",
-  "source": "none",
-  "videos": [],
-  "note": "YouTube ya no publica la pagina de tendencias que yt-dlp podia leer; para llenar esta lista hace falta una llave gratuita de YouTube Data API (mostPopular por region). Mientras tanto, pega cualquier link de YouTube en el formulario de abajo."
+  "generated_at": "2026-12-02T17:54:44.674390+00:00",
+  "source": "youtube-api",
+  "videos": [
+    {
+      "id": "-2--8j4JRcI",
+      "title": "Star Wars: Starfighter | Teaser Trailer | In Theaters May 28, 2027",
+      "channel": "Star Wars",
+      "views": 19120145,
+      "thumbnail": "https://i.ytimg.com/vi/-2--8j4JRcI/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=-2--8j4JRcI"
+    },
+    {
+      "id": "j9zK2cWrDKE",
+      "title": "Anuel AA ft Cosculluela, Chris Jedi | LOS DIABLOS ( Visualizer ) | R.H.L.M 2",
+      "channel": "Anuel AA",
+      "views": 10273439,
+      "thumbnail": "https://i.ytimg.com/vi/j9zK2cWrDKE/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=j9zK2cWrDKE"
+    },
+    {
+      "id": "52VJLPDUz8I",
+      "title": "ENFRENTÉ A ROXY EN ROBLOX!",
+      "channel": "FedeGames",
+      "views": 7919608,
+      "thumbnail": "https://i.ytimg.com/vi/52VJLPDUz8I/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=52VJLPDUz8I"
+    },
+    {
+      "id": "XR0zx5NUu-I",
+      "title": "The Take | Official Teaser | Netflix",
+      "channel": "Netflix",
+      "views": 6259666,
+      "thumbnail": "https://i.ytimg.com/vi/XR0zx5NUu-I/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=XR0zx5NUu-I"
+    },
+    {
+      "id": "BaRFGlaVsR8",
+      "title": "Voltron - Exclusive Trailer (2027) Henry Cavill, Alba Baptista, Sterling K. Brown",
+      "channel": "IGN",
+      "views": 3973552,
+      "thumbnail": "https://i.ytimg.com/vi/BaRFGlaVsR8/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=BaRFGlaVsR8"
+    },
+    {
+      "id": "4nqSLB4iz8w",
+      "title": "Voltron - Official Teaser Trailer | Prime Video",
+      "channel": "Prime Video",
+      "views": 3184900,
+      "thumbnail": "https://i.ytimg.com/vi/4nqSLB4iz8w/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=4nqSLB4iz8w"
+    },
+    {
+      "id": "o0PrjF7u8ow",
+      "title": "Kirby and the World Beyond – Pre-Order Trailer – Nintendo Switch 2",
+      "channel": "Nintendo of America",
+      "views": 2099275,
+      "thumbnail": "https://i.ytimg.com/vi/o0PrjF7u8ow/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=o0PrjF7u8ow"
+    },
+    {
+      "id": "_AAEgE7Eotk",
+      "title": "EU ZEREI GRANNY 1, 2 E 3! MAS EU ROUBEI EM TODOS ELES...",
+      "channel": "Jazzghost",
+      "views": 1960373,
+      "thumbnail": "https://i.ytimg.com/vi/_AAEgE7Eotk/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=_AAEgE7Eotk"
+    },
+    {
+      "id": "fdXxs_ZDxps",
+      "title": "Suzuki",
+      "channel": "Fuerza Regida - Topic",
+      "views": 1897836,
+      "thumbnail": "https://i.ytimg.com/vi/fdXxs_ZDxps/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=fdXxs_ZDxps"
+    },
+    {
+      "id": "HDNkz2OC8l8",
+      "title": "Avengers: Doomsday | “Consequences” Trailer | Marvel Studios",
+      "channel": "SlisTeaser",
+      "views": 1757139,
+      "thumbnail": "https://i.ytimg.com/vi/HDNkz2OC8l8/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=HDNkz2OC8l8"
+    },
+    {
+      "id": "sglQv1Dr6G8",
+      "title": "Abrí un LAVADERO DE COCHES en Minecraft!",
+      "channel": "Dagar",
+      "views": 1683323,
+      "thumbnail": "https://i.ytimg.com/vi/sglQv1Dr6G8/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=sglQv1Dr6G8"
+    },
+    {
+      "id": "0-DbFgPfz6k",
+      "title": "GTA 6 Review",
+      "channel": "penguinz0",
+      "views": 1577411,
+      "thumbnail": "https://i.ytimg.com/vi/0-DbFgPfz6k/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=0-DbFgPfz6k"
+    },
+    {
+      "id": "8xG0IKpV27c",
+      "title": "G-Star (Official Audio) Cheema Y | Gur Sidhu",
+      "channel": "Brown Town Music",
+      "views": 1435555,
+      "thumbnail": "https://i.ytimg.com/vi/8xG0IKpV27c/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=8xG0IKpV27c"
+    },
+    {
+      "id": "SdGTCBOz_IA",
+      "title": "🔴LIVE | ROB RUN | WIPE HYPE | NO MORE CHEATERS! | THE DYNASTY BEGINS | JOHN X KONA | #BUNGULATE",
+      "channel": "TheBurntPeanut",
+      "views": 1134671,
+      "thumbnail": "https://i.ytimg.com/vi/SdGTCBOz_IA/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=SdGTCBOz_IA"
+    },
+    {
+      "id": "G5sz0e3_W2I",
+      "title": "ENCONTRE A JUJUBA NO MEIO DE 1.000.000 DE BOLINHAS *Nivel hard",
+      "channel": "Potetos Games",
+      "views": 975452,
+      "thumbnail": "https://i.ytimg.com/vi/G5sz0e3_W2I/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=G5sz0e3_W2I"
+    },
+    {
+      "id": "W069xaYzf2o",
+      "title": "Ryan Castro \"Richy\" & SOG - MODITA ANTIGUA (Video Oficial)",
+      "channel": "Ryan Castro",
+      "views": 882172,
+      "thumbnail": "https://i.ytimg.com/vi/W069xaYzf2o/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=W069xaYzf2o"
+    },
+    {
+      "id": "-bUTudxL2_4",
+      "title": "Si Paso Un Año Sin Novia, Me Vuelvo ESTATUA...",
+      "channel": "SoyGelo",
+      "views": 836417,
+      "thumbnail": "https://i.ytimg.com/vi/-bUTudxL2_4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=-bUTudxL2_4"
+    },
+    {
+      "id": "xsMw8STszA0",
+      "title": "VOLTRON Tráiler Español Latino (2027) Henry Cavill",
+      "channel": "ONE Media Español",
+      "views": 719928,
+      "thumbnail": "https://i.ytimg.com/vi/xsMw8STszA0/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=xsMw8STszA0"
+    },
+    {
+      "id": "XA1aKxU-QSM",
+      "title": "Someone’s Trying To Get In My Apartment…",
+      "channel": "CaseOh",
+      "views": 688354,
+      "thumbnail": "https://i.ytimg.com/vi/XA1aKxU-QSM/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=XA1aKxU-QSM"
+    },
+    {
+      "id": "jGS7JSQfIXY",
+      "title": "TODOS OS PERSONAGENS ESCONDIDOS NO TRAILER FINAL DE DOOMSDAY!",
+      "channel": "Ei Nerd",
+      "views": 451746,
+      "thumbnail": "https://i.ytimg.com/vi/jGS7JSQfIXY/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=jGS7JSQfIXY"
+    },
+    {
+      "id": "v8Q5ASvOWt4",
+      "title": "MI PRIMER ATRACO PERFECTO EN GTA 6",
+      "channel": "DaniRep | +6 Vídeos Diarios De GTA 5 Online!",
+      "views": 431676,
+      "thumbnail": "https://i.ytimg.com/vi/v8Q5ASvOWt4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=v8Q5ASvOWt4"
+    },
+    {
+      "id": "FO9Jc84e98U",
+      "title": "Avengers Doomsday e o Photoshop DISASTER desse trailer | Gaveta",
+      "channel": "Gaveta",
+      "views": 324192,
+      "thumbnail": "https://i.ytimg.com/vi/FO9Jc84e98U/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=FO9Jc84e98U"
+    },
+    {
+      "id": "eyc044Tyma4",
+      "title": "Voltron | Teaser Oficial | Prime Video",
+      "channel": "Prime Video Brasil",
+      "views": 281677,
+      "thumbnail": "https://i.ytimg.com/vi/eyc044Tyma4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=eyc044Tyma4"
+    },
+    {
+      "id": "hGXqnuAH_ho",
+      "title": "Encontré ALIENS en GTA 6 - TheGrefg",
+      "channel": "TheGrefg",
+      "views": 263932,
+      "thumbnail": "https://i.ytimg.com/vi/hGXqnuAH_ho/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=hGXqnuAH_ho"
+    },
+    {
+      "id": "Seh-LHP-h3A",
+      "title": "The End Of The World (From “Avengers: Doomsday”) (Preview)",
+      "channel": "SIENNA SPIRO - Topic",
+      "views": 263497,
+      "thumbnail": "https://i.ytimg.com/vi/Seh-LHP-h3A/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=Seh-LHP-h3A"
+    },
+    {
+      "id": "FX7_uHFsslM",
+      "title": "GTA 6: 30 Hidden Gameplay Mechanics I Wish I Knew Sooner",
+      "channel": "TGG",
+      "views": 251497,
+      "thumbnail": "https://i.ytimg.com/vi/FX7_uHFsslM/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=FX7_uHFsslM"
+    },
+    {
+      "id": "G3wUIWZXtvw",
+      "title": "Permit Me",
+      "channel": "2Baba - Topic",
+      "views": 231508,
+      "thumbnail": "https://i.ytimg.com/vi/G3wUIWZXtvw/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=G3wUIWZXtvw"
+    },
+    {
+      "id": "FF9fG1IPIns",
+      "title": "ME EQUIVOQUÉ CON GTA 6",
+      "channel": "orslok",
+      "views": 214370,
+      "thumbnail": "https://i.ytimg.com/vi/FF9fG1IPIns/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=FF9fG1IPIns"
+    },
+    {
+      "id": "twlC5vjXbrw",
+      "title": "Top 99 Músicas Gospel Mais Tocadas,Top Gospel,Louvores de Adoração 2026, Nova Hinos Evangélicos",
+      "channel": "Nova Hinos Evangélicos",
+      "views": 180985,
+      "thumbnail": "https://i.ytimg.com/vi/twlC5vjXbrw/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=twlC5vjXbrw"
+    },
+    {
+      "id": "lO82dcPSoyQ",
+      "title": "José Madero - Querido… (Sesión en Vivo)",
+      "channel": "JoseMaderoVEVO",
+      "views": 161533,
+      "thumbnail": "https://i.ytimg.com/vi/lO82dcPSoyQ/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=lO82dcPSoyQ"
+    },
+    {
+      "id": "C3iQuXYUJzY",
+      "title": "13 Dias Para Escapar da Prisão no Minecraft!",
+      "channel": "ProbIems",
+      "views": 149935,
+      "thumbnail": "https://i.ytimg.com/vi/C3iQuXYUJzY/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=C3iQuXYUJzY"
+    },
+    {
+      "id": "br6I9f3qG-Q",
+      "title": "O Que Eu Faço Amanhã (Ao Vivo)",
+      "channel": "Ferrugem - Topic",
+      "views": 143359,
+      "thumbnail": "https://i.ytimg.com/vi/br6I9f3qG-Q/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=br6I9f3qG-Q"
+    },
+    {
+      "id": "uCFU_gnNLH4",
+      "title": "Voltron - Teaser Oficial | Prime Video",
+      "channel": "Amazon Prime Video España",
+      "views": 134597,
+      "thumbnail": "https://i.ytimg.com/vi/uCFU_gnNLH4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=uCFU_gnNLH4"
+    },
+    {
+      "id": "ilT8uD2i4X4",
+      "title": "Alleh - MUY RÁPIDO (Official Video)",
+      "channel": "AllehVEVO",
+      "views": 117496,
+      "thumbnail": "https://i.ytimg.com/vi/ilT8uD2i4X4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=ilT8uD2i4X4"
+    },
+    {
+      "id": "J_VgcNzBzFU",
+      "title": "Abraça-me - Canção e Louvor | Ao Vivo | Clipe Oficial",
+      "channel": "Canção & Louvor",
+      "views": 104295,
+      "thumbnail": "https://i.ytimg.com/vi/J_VgcNzBzFU/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=J_VgcNzBzFU"
+    },
+    {
+      "id": "yjE-ZzWa62g",
+      "title": "VOLTRON Trailer Oficial Español (2027) Henry Cavill, Ciencia Ficción, Acción [4K]",
+      "channel": "Trailers In Spanish",
+      "views": 97402,
+      "thumbnail": "https://i.ytimg.com/vi/yjE-ZzWa62g/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=yjE-ZzWa62g"
+    },
+    {
+      "id": "1qKQbIVqea4",
+      "title": "Romeo Santos, Ozuna - Sobredosis",
+      "channel": "Top Squad",
+      "views": 97308,
+      "thumbnail": "https://i.ytimg.com/vi/1qKQbIVqea4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=1qKQbIVqea4"
+    },
+    {
+      "id": "OwUrH6J1_N0",
+      "title": "Love & Hate - (Visualizer)",
+      "channel": "Saii Kay",
+      "views": 89574,
+      "thumbnail": "https://i.ytimg.com/vi/OwUrH6J1_N0/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=OwUrH6J1_N0"
+    },
+    {
+      "id": "lNY_QKIqaVA",
+      "title": "Jarahn - Pangar Siassi (Audio) feat. Brenz",
+      "channel": "Jarahn",
+      "views": 75301,
+      "thumbnail": "https://i.ytimg.com/vi/lNY_QKIqaVA/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=lNY_QKIqaVA"
+    },
+    {
+      "id": "ZAq_0aQxUl8",
+      "title": "ROSALÍA, Rauw Alejandro - BESO (Lyrics + Letra)",
+      "channel": "need more",
+      "views": 73283,
+      "thumbnail": "https://i.ytimg.com/vi/ZAq_0aQxUl8/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=ZAq_0aQxUl8"
+    },
+    {
+      "id": "wF7artHXDeo",
+      "title": "Looze Cannon - Big Michael Michael (Official Music Video)",
+      "channel": "Looze Cannon",
+      "views": 59406,
+      "thumbnail": "https://i.ytimg.com/vi/wF7artHXDeo/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=wF7artHXDeo"
+    },
+    {
+      "id": "QR2YVlOAzLw",
+      "title": "Christmas Songs Playlist 🎅 Top Christmas Songs of All Time Playlist 🎄 Best Christmas Music 2027",
+      "channel": "Christmas Songs and Carols - Love to Sing",
+      "views": 55403,
+      "thumbnail": "https://i.ytimg.com/vi/QR2YVlOAzLw/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=QR2YVlOAzLw"
+    },
+    {
+      "id": "UL2jdv9e6Fk",
+      "title": "Voltron | Teaser Oficial | Prime Video",
+      "channel": "Prime Video México",
+      "views": 51815,
+      "thumbnail": "https://i.ytimg.com/vi/UL2jdv9e6Fk/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=UL2jdv9e6Fk"
+    },
+    {
+      "id": "_0PMcFtzgVs",
+      "title": "Quarta feira 2 de dezembro - Izael Lopes | Bom dia Deus 🙏🏻",
+      "channel": "Izael Lopes",
+      "views": 15905,
+      "thumbnail": "https://i.ytimg.com/vi/_0PMcFtzgVs/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=_0PMcFtzgVs"
+    }
+  ],
+  "note": ""
 }
