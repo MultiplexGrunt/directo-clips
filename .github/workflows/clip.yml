@@ -41,6 +41,17 @@ jobs:
           ffmpeg -version | head -1
           pip install -U yt-dlp bgutil-ytdlp-pot-provider
 
+      - name: Servidor de PO tokens
+        run: |
+          docker run -d --init --name bgutil-provider -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
+          for i in $(seq 1 30); do
+            if timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/4416' 2>/dev/null; then
+              echo "Servidor de PO tokens listo"
+              break
+            fi
+            sleep 2
+          done
+
       - name: Analizar y cortar
         run: |
           python3 clip_finder.py --url "${{ inputs.url }}" \
