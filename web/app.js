@@ -1,3 +1,8 @@
+// Directo Clips — frontend.
+// Los trabajos se guardan en localStorage: al enviar uno queda en la
+// cola de este navegador, y al volver a entrar la pagina reanuda el
+// seguimiento automaticamente. Los terminados guardan sus resultados
+// para volver a verlos sin depender del servidor.
 const ytInput = document.getElementById("yturl");
 const driveInput = document.getElementById("driveurl");
 const form = document.getElementById("form");
@@ -7,12 +12,52 @@ const goBtn = document.getElementById("go");
 const statusEl = document.getElementById("status");
 const errorEl = document.getElementById("error");
 const resultsEl = document.getElementById("results");
-const feedEl = document.getElementById("feed");
-const feedNoteEl = document.getElementById("feed-note");
+const jobsEl = document.getElementById("jobs");
+
+const STORE_KEY = "directoclips.jobs.v1";
+const MAX_JOBS = 10;
+const POLL_MS = 15000;
 
 let pollTimer = null;
-let startedAt = null;
+let selectedTag = null; // trabajo que se muestra en el panel de estado
 
+// ---------- Persistencia ----------
+function loadJobs() {
+  try {
+    const list = JSON.parse(localStorage.getItem(STORE_KEY));
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+function saveJobs(jobs) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(jobs.slice(0, MAX_JOBS)));
+  } catch (e) { /* almacenamiento lleno o bloqueado: se sigue sin guardar */ }
+}
+function upsertJob(job) {
+  const jobs = loadJobs();
+  const i = jobs.findIndex((j) => j.tag === job.tag);
+  if (i >= 0) jobs[i] = Object.assign({}, jobs[i], job);
+  else jobs.unshift(job);
+  saveJobs(jobs);
+  renderJobs();
+  return jobs.find((j) => j.tag === job.tag) || job;
+}
+function removeJob(tag) {
+  saveJobs(loadJobs().filter((j) => j.tag !== tag));
+  if (selectedTag === tag) {
+    selectedTag = null;
+    statusEl.style.display = "none";
+    resultsEl.style.display = "none";
+  }
+  renderJobs();
+}
+function isActive(job) {
+  return ["queued", "in_progress", "waiting", "requested", "completed", "working"].includes(job.status);
+}
+
+// ---------- Utilidades ----------
 function showStatus(html) {
   statusEl.style.display = "block";
   statusEl.innerHTML = html;
@@ -23,121 +68,172 @@ function showError(msg) {
 }
 function hideError() { errorEl.style.display = "none"; }
 
-function elapsed() {
+function elapsed(startedAt) {
   if (!startedAt) return "";
   const s = Math.floor((Date.now() - startedAt) / 1000);
   const m = Math.floor(s / 60);
   return m > 0 ? `${m} min ${s % 60} s` : `${s} s`;
 }
-
+function fmtDate(ts) {
+  try {
+    return new Date(ts).toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
+  } catch (e) {
+    return "";
+  }
+}
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
 }
-
-function fmtViews(n) {
-  n = Number(n || 0);
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(".", ",") + " mil M vistas";
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " M vistas";
-  if (n >= 1e3) return Math.round(n / 1e3) + " mil vistas";
-  return n + " vistas";
+function shortUrl(u) {
+  const s = String(u || "");
+  return s.length > 64 ? s.slice(0, 61) + "…" : s;
 }
 
-// ---------- Feed de virales ----------
-async function loadFeed() {
-  try {
-    const r = await fetch("/trending.json", { cache: "no-store" });
-    if (!r.ok) throw new Error("sin datos");
-    const d = await r.json();
-    const videos = d.videos || [];
-    if (d.note) {
-      feedNoteEl.style.display = "block";
-      feedNoteEl.textContent = d.note;
-    } else if (d.generated_at) {
-      feedNoteEl.style.display = "block";
-      const when = new Date(d.generated_at);
-      feedNoteEl.textContent = "Actualizado: " + when.toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) + ".";
-    }
-    if (!videos.length) {
-      feedEl.innerHTML = `<p class="sec">Aun no hay videos virales en la lista. Mientras tanto, pega cualquier link de YouTube en el formulario de abajo.</p>`;
-      return;
-    }
-    feedEl.innerHTML = videos.map((v, i) => `
-      <div class="vcard" data-vid="${escapeHtml(v.id)}">
-        <img src="${escapeHtml(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-        <div class="body">
-          <div class="t">${escapeHtml(v.title)}</div>
-          <div class="m">${escapeHtml(v.channel)} &middot; ${fmtViews(v.views)}</div>
-          <div class="acts">
-            <a class="ytb" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">Ver en YouTube</a>
-            <button class="dlv" data-url="${escapeHtml(v.url)}">Bajar video</button>
-          </div>
-          <div class="dlmsg" style="display:none"></div>
-        </div>
-      </div>`).join("");
-    feedEl.querySelectorAll("button.dlv").forEach((b) => {
-      b.addEventListener("click", () => startDownload(b));
-    });
-  } catch (e) {
-    feedEl.innerHTML = `<p class="sec">No se pudo cargar la lista de virales por ahora. Puedes pegar cualquier link de YouTube en el formulario de abajo.</p>`;
+// ---------- Pasos del proceso ----------
+const STEPS_CLIPS = [
+  { key: "queued", label: "En cola" },
+  { key: "downloading", label: "Descargando video" },
+  { key: "analyzing", label: "Analizando momentos" },
+  { key: "cutting", label: "Cortando clips" },
+  { key: "publishing", label: "Publicando" },
+  { key: "done", label: "Listo" },
+];
+const STEPS_DOWNLOAD = [
+  { key: "queued", label: "En cola" },
+  { key: "downloading", label: "Descargando video" },
+  { key: "publishing", label: "Publicando" },
+  { key: "done", label: "Listo" },
+];
+function stepsFor(job) {
+  return job.mode === "download" ? STEPS_DOWNLOAD : STEPS_CLIPS;
+}
+function stageIndex(job) {
+  if (job.status === "done") return stepsFor(job).length - 1;
+  const order = ["queued", "preparing", "downloading", "analyzing", "cutting", "publishing", "working"];
+  const stage = job.stage || job.status;
+  const map = { queued: 0, preparing: 0, downloading: 1, analyzing: 2, cutting: 3, publishing: 4, working: -1 };
+  if (stage === "working") return job._lastIndex != null ? job._lastIndex : 0;
+  return map[stage] != null ? map[stage] : 0;
+}
+function pillFor(job) {
+  if (job.status === "done") return `<span class="pill done">Listo</span>`;
+  if (job.status === "failed") return `<span class="pill failed">Falló</span>`;
+  if (job.status === "queued") return `<span class="pill queued">En cola</span>`;
+  return `<span class="pill working">Procesando</span>`;
+}
+
+function renderStatus(job) {
+  const steps = stepsFor(job);
+  const idx = job.status === "failed"
+    ? stageIndex(Object.assign({}, job, { status: "in_progress" }))
+    : stageIndex(job);
+  if (job.status !== "failed" && job.status !== "done") job._lastIndex = idx;
+  const failedIdx = job.status === "failed" ? idx : -1;
+  let headline;
+  if (job.status === "done") {
+    headline = job.mode === "download"
+      ? `Video listo en ${elapsed(job.startedAt)}.`
+      : `Listo en ${elapsed(job.startedAt)}: ${job.moments ? job.moments.length : "?"} clips.`;
+  } else if (job.status === "failed") {
+    headline = `El trabajo falló. ${escapeHtml(job.failed_reason || "")}`;
+  } else {
+    const active = steps[Math.min(idx, steps.length - 1)];
+    headline = `<span class="spin"></span>${escapeHtml(active.label)}… (${elapsed(job.startedAt)})`;
   }
+  const items = steps.map((s, i) => {
+    let cls = "pending", mark = "•";
+    if (job.status === "failed" && i === failedIdx) { cls = "failed"; mark = "✕"; }
+    else if (i < idx || job.status === "done") { cls = "done"; mark = "✓"; }
+    else if (i === idx && job.status !== "done" && job.status !== "failed") { cls = "active"; mark = "•"; }
+    return `<li class="${cls}"><span class="mark">${mark}</span>${escapeHtml(s.label)}</li>`;
+  }).join("");
+  const detail = job.current_step && job.status !== "done"
+    ? `<div class="runlink">Paso actual en GitHub: ${escapeHtml(job.current_step)}</div>` : "";
+  const link = job.run_url
+    ? `<div class="runlink"><a href="${escapeHtml(job.run_url)}" target="_blank" rel="noopener">Ver el proceso en GitHub</a> · se actualiza solo cada ${POLL_MS / 1000} s</div>`
+    : `<div class="runlink">Se actualiza solo cada ${POLL_MS / 1000} s. Puedes salir y volver: el trabajo sigue aquí.</div>`;
+  showStatus(`<div>${headline}</div><ul class="steps">${items}</ul>${detail}${link}`);
 }
 
-async function startDownload(btn) {
-  const card = btn.closest(".vcard");
-  const msg = card.querySelector(".dlmsg");
-  const url = btn.dataset.url;
-  btn.disabled = true;
-  btn.textContent = "Pidiendo descarga…";
-  msg.style.display = "block";
-  msg.textContent = "Intentando bajar el video de YouTube…";
-  try {
-    const r = await fetch("/api/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "download", youtube_url: url }),
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "No se pudo iniciar la descarga");
-    const t0 = Date.now();
-    const timer = setInterval(async () => {
-      try {
-        const s = await fetch(`/api/status?tag=${encodeURIComponent(d.tag)}&since=${encodeURIComponent(d.since)}`);
-        const st = await s.json();
-        if (st.status === "done" && st.download_url) {
-          clearInterval(timer);
-          btn.disabled = false;
-          btn.textContent = "Bajar video";
-          msg.innerHTML = `<a href="${st.download_url}">Descargar el video</a> (listo en ${Math.round((Date.now() - t0) / 1000)} s) &middot; <a href="${st.release_url}" target="_blank" rel="noopener">release</a>`;
-        } else if (st.status === "failed" || st.status === "failure") {
-          clearInterval(timer);
-          btn.disabled = false;
-          btn.textContent = "Bajar video";
-          msg.textContent = "YouTube bloqueo la descarga desde el servidor. Abre el enlace y bajalo en tu telefono como siempre.";
-        } else {
-          msg.textContent = "Bajando el video… (" + Math.round((Date.now() - t0) / 1000) + " s)";
-        }
-      } catch (e) {
-        msg.textContent = "Esperando respuesta del servidor…";
+// ---------- Lista "Mis trabajos" ----------
+function renderJobs() {
+  const jobs = loadJobs();
+  if (!jobs.length) {
+    jobsEl.innerHTML = `<div class="empty">Aún no tienes trabajos. Los que envíes quedarán guardados aquí, en este navegador, con su estado y sus resultados.</div>`;
+    return;
+  }
+  jobsEl.innerHTML = jobs.map((j) => {
+    const title = (j.video && j.video.title) || j.youtube_url;
+    const meta = `${fmtDate(j.startedAt)} · ${j.mode === "download" ? "Descarga" : j.clips + " clips de " + j.length + " s"}`;
+    const acts = [];
+    if (j.status === "done" && j.mode !== "download") {
+      acts.push(`<button data-act="show" data-tag="${escapeHtml(j.tag)}">Ver resultados</button>`);
+    }
+    if (j.status === "done" && j.mode === "download" && j.download_url) {
+      acts.push(`<a href="${escapeHtml(j.download_url)}">Descargar video</a>`);
+    }
+    if (j.release_url) {
+      acts.push(`<a href="${escapeHtml(j.release_url)}" target="_blank" rel="noopener">Ver release</a>`);
+    }
+    if (j.run_url) {
+      acts.push(`<a href="${escapeHtml(j.run_url)}" target="_blank" rel="noopener">Ver en GitHub</a>`);
+    }
+    acts.push(`<button class="del" data-act="del" data-tag="${escapeHtml(j.tag)}">Eliminar</button>`);
+    return `<div class="job ${isActive(j) ? "active" : ""}" data-tag="${escapeHtml(j.tag)}">
+      <div class="jt">${escapeHtml(shortUrl(title))}</div>
+      <div class="jm">${pillFor(j)} ${escapeHtml(meta)}</div>
+      <div class="jacts">${acts.join("")}</div>
+    </div>`;
+  }).join("");
+  jobsEl.querySelectorAll("[data-act]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const tag = b.getAttribute("data-tag");
+      if (b.getAttribute("data-act") === "del") { removeJob(tag); return; }
+      const job = loadJobs().find((j) => j.tag === tag);
+      if (job && job.status === "done") {
+        selectedTag = tag;
+        renderStatus(job);
+        renderResults(job);
+        resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    }, 20000);
-  } catch (err) {
-    btn.disabled = false;
-    btn.textContent = "Bajar video";
-    msg.textContent = "No se pudo iniciar la descarga: " + err.message;
-  }
+    });
+  });
+  jobsEl.querySelectorAll(".job").forEach((el) => {
+    el.addEventListener("click", () => {
+      const job = loadJobs().find((j) => j.tag === el.getAttribute("data-tag"));
+      if (job && job.status === "done") {
+        selectedTag = job.tag;
+        renderStatus(job);
+        renderResults(job);
+        resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
 }
 
 // ---------- Resultados de clips ----------
-function renderResults(data) {
-  const v = data.video;
+function renderResults(job) {
+  if (job.mode === "download") {
+    resultsEl.innerHTML = `<h2>Video listo</h2>
+      <p class="vmeta">Descarga directa desde YouTube.</p>
+      <div class="clip"><div class="actions">
+      ${job.download_url ? `<a class="dl" href="${escapeHtml(job.download_url)}" download="${escapeHtml(job.file_name || "video.mp4")}">Descargar video</a>` : ""}
+      ${job.release_url ? `<a class="yt" href="${escapeHtml(job.release_url)}" target="_blank" rel="noopener">Ver release</a>` : ""}
+      </div></div>`;
+    resultsEl.style.display = "block";
+    return;
+  }
+  const data = job;
+  const v = data.video || {};
   const clips = data.moments || [];
   const assets = {};
   for (const a of data.assets || []) assets[a.name] = a;
   let html = `<h2>${escapeHtml(v.title || "Video")}</h2>
     <p class="vmeta">${escapeHtml(v.duration_hms || "")} &middot; ${Number(v.view_count || 0).toLocaleString("es-MX")} vistas
-    &middot; ${v.heatmap_available ? "con grafico de Mas reproducido" : "sin grafico de Mas reproducido (se uso volumen y comentarios)"}</p>`;
+    &middot; ${v.heatmap_available ? "con gráfico de Más reproducido" : "sin gráfico de Más reproducido (se usó volumen y comentarios)"}</p>`;
   clips.forEach((c) => {
     const a = assets[c.file];
     const pct = Math.round((c.score || 0) * 100);
@@ -153,7 +249,7 @@ function renderResults(data) {
       </div>
     </div>`;
   });
-  html += `<p class="vmeta">Tambien estan en el <a href="${data.release_url}" target="_blank" rel="noopener" style="color:var(--gold)">release de GitHub</a>.</p>`;
+  html += `<p class="vmeta">También están en el <a href="${escapeHtml(data.release_url || "")}" target="_blank" rel="noopener" style="color:var(--accent)">release de GitHub</a>.</p>`;
   resultsEl.innerHTML = html;
   resultsEl.style.display = "block";
   resultsEl.querySelectorAll("button.cp").forEach((b) => {
@@ -165,34 +261,81 @@ function renderResults(data) {
   });
 }
 
-async function poll(tag, since) {
+// ---------- Seguimiento (polling) ----------
+async function pollJob(job) {
   try {
-    const r = await fetch(`/api/status?tag=${encodeURIComponent(tag)}&since=${encodeURIComponent(since)}`);
+    const r = await fetch(`/api/status?tag=${encodeURIComponent(job.tag)}&since=${encodeURIComponent(job.since)}`);
     const d = await r.json();
+    if (d.error) return job; // error transitorio: se reintenta en el siguiente ciclo
+    const next = Object.assign({}, job, {
+      status: d.status,
+      stage: d.stage || null,
+      current_step: d.current_step || null,
+      run_url: d.run_url || job.run_url || null,
+      conclusion: d.conclusion || null,
+      failed_step: d.failed_step || null,
+      failed_reason: d.failed_reason || null,
+      updatedAt: Date.now(),
+    });
     if (d.status === "done") {
-      clearInterval(pollTimer);
-      goBtn.disabled = false;
-      goBtn.textContent = "Sacar los mejores momentos";
-      showStatus(`Listo en ${elapsed()}: ${d.moments.length} clips.`);
-      renderResults(d);
-      return;
+      next.status = "done";
+      next.release_url = d.release_url;
+      next.assets = d.assets || [];
+      next.video = d.video || {};
+      next.moments = d.moments || [];
+      if (d.mode === "download") {
+        next.download_url = d.download_url;
+        next.file_name = d.file_name;
+      }
+      const saved = upsertJob(next);
+      if (selectedTag === job.tag || !selectedTag) {
+        selectedTag = job.tag;
+        renderStatus(saved);
+        renderResults(saved);
+      }
+      return saved;
     }
-    if (d.status === "failed" || d.status === "failure") {
-      clearInterval(pollTimer);
-      goBtn.disabled = false;
-      goBtn.textContent = "Sacar los mejores momentos";
-      showError("El analisis fallo. Revisa que el link de YouTube sea un video publico. Si YouTube bloqueo la descarga, sube el video a tu Drive (publico) y pega ese enlace tambien, e intentalo de nuevo.");
-      return;
+    if (d.status === "failed") {
+      next.status = "failed";
+      const saved = upsertJob(next);
+      if (selectedTag === job.tag || !selectedTag) {
+        selectedTag = job.tag;
+        renderStatus(saved);
+        showError(`El análisis falló. ${saved.failed_reason || ""} Revisa el enlace al run en GitHub para ver el detalle. Si YouTube bloqueó la descarga, sube el video a tu Drive (público) y pega ese enlace también, e inténtalo de nuevo.`);
+      }
+      return saved;
     }
-    const stage = d.status === "queued" ? "En cola, esperando un trabajador libre…"
-      : d.status === "in_progress" ? "Bajando tu video y cortando los clips…"
-      : "Trabajando…";
-    showStatus(`<span class="spin"></span>${stage} (${elapsed()})<br><span style="color:var(--muted);font-size:13px">Puede tardar varios minutos. Puedes cerrar y volver luego: los clips quedan guardados.</span>`);
+    // Activo (queued / in_progress / completed sin release todavía):
+    // se guarda el progreso y se sigue preguntando.
+    const saved = upsertJob(next);
+    if (selectedTag === job.tag || !selectedTag) {
+      selectedTag = job.tag;
+      renderStatus(saved);
+    }
+    return saved;
   } catch (e) {
-    showStatus(`<span class="spin"></span>Esperando respuesta del servidor… (${elapsed()})`);
+    // Sin red o servidor ocupado: no se pierde el trabajo, se reintenta.
+    return job;
   }
 }
 
+function pollActiveJobs() {
+  const active = loadJobs().filter(isActive);
+  if (!active.length) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+    return;
+  }
+  active.forEach((job) => { pollJob(job); });
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollActiveJobs, POLL_MS);
+  pollActiveJobs();
+}
+
+// ---------- Envío del formulario ----------
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideError();
@@ -210,8 +353,7 @@ form.addEventListener("submit", async (e) => {
   }
   goBtn.disabled = true;
   goBtn.textContent = "Analizando…";
-  startedAt = Date.now();
-  showStatus(`<span class="spin"></span>Enviando el video al analisis…`);
+  showStatus(`<span class="spin"></span>Enviando el video al análisis…`);
   try {
     const r = await fetch("/api/run", {
       method: "POST",
@@ -219,16 +361,36 @@ form.addEventListener("submit", async (e) => {
       body: JSON.stringify({ mode: "clips", youtube_url, drive_url, clips: Number(clipsSel.value), length: Number(lengthSel.value) }),
     });
     const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "No se pudo iniciar el analisis");
-    showStatus(`<span class="spin"></span>Analisis iniciado. En cola… (0 s)`);
-    clearInterval(pollTimer);
-    pollTimer = setInterval(() => poll(d.tag, d.since), 20000);
-    poll(d.tag, d.since);
+    if (!r.ok) throw new Error(d.error || "No se pudo iniciar el análisis");
+    const job = upsertJob({
+      tag: d.tag,
+      since: d.since,
+      mode: "clips",
+      youtube_url,
+      drive_url,
+      clips: Number(clipsSel.value),
+      length: Number(lengthSel.value),
+      startedAt: Date.now(),
+      status: "queued",
+      stage: "queued",
+    });
+    selectedTag = job.tag;
+    goBtn.disabled = false;
+    goBtn.textContent = "Sacar los mejores momentos";
+    renderStatus(job);
+    startPolling();
   } catch (err) {
     goBtn.disabled = false;
     goBtn.textContent = "Sacar los mejores momentos";
-    showError("No se pudo iniciar el analisis: " + err.message);
+    showError("No se pudo iniciar el análisis: " + err.message);
   }
 });
 
-loadFeed();
+// ---------- Al cargar: restaurar trabajos y reanudar el seguimiento ----------
+renderJobs();
+const pending = loadJobs().filter(isActive);
+if (pending.length) {
+  selectedTag = pending[0].tag;
+  renderStatus(pending[0]);
+  startPolling();
+}
