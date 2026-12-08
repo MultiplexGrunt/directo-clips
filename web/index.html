@@ -65,10 +65,11 @@
 <div class="wrap">
   <h1>DIRECTO <span>CLIPS</span></h1>
   <p class="sub">Los videos mas virales del mundo y sus mejores momentos
-  cortados en vertical, listos para subir a Reels. Tu bajas el video en tu
-  telefono, lo subes a tu Drive y la app usa las propias metricas del video
-  (lo mas repetido, los picos de energia y lo mas comentado) para sacar los
-  cortes.</p>
+  cortados en vertical, listos para subir a Reels. Pega el link de
+  YouTube y la app baja el video directo y usa las propias metricas del
+  video (lo mas repetido, los picos de energia y lo mas comentado) para
+  sacar los cortes. Si YouTube bloquea la descarga, sube el video a tu
+  Drive y pega ese enlace como respaldo.</p>
 
   <h2>Virales <span>ahora</span></h2>
   <p class="sec">Los videos mas vistos del momento en todo el mundo. Toca
@@ -78,16 +79,18 @@
   <div class="feed" id="feed"></div>
 
   <h2>Procesa <span>tu video</span></h2>
-  <p class="sec">1) Baja el video en tu telefono. 2) Subelo a tu Google
-  Drive con acceso “cualquier persona con el enlace”. 3) Pega aqui el link
-  de YouTube (para las metricas) y el link de Drive (el archivo).</p>
+  <p class="sec">Pega el link de YouTube y listo: la app baja el video
+  directo y saca los cortes. Si la descarga directa falla, baja el video
+  en tu telefono, subelo a tu Drive y pega ese enlace abajo como
+  respaldo.</p>
 
   <form id="form">
-    <label for="yturl">Link de YouTube (para las metricas)</label>
+    <label for="yturl">Link de YouTube</label>
     <input id="yturl" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
-    <label for="driveurl">Link de Google Drive (el archivo de video)</label>
-    <input id="driveurl" type="url" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" required>
-    <p class="hint">El archivo debe ser publico: en Drive, “Compartir” →
+    <label for="driveurl">Link de Google Drive (opcional — solo si falla la descarga de YouTube)</label>
+    <input id="driveurl" type="url" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+    <p class="hint">Solo necesario si YouTube bloquea la descarga directa.
+    El archivo debe ser publico: en Drive, “Compartir” →
     “Cualquier persona con el enlace”. Sin eso el sistema no puede bajarlo.</p>
     <div class="row">
       <div>
@@ -117,11 +120,11 @@
   <div id="results"></div>
 
   <footer>
-    El analisis puede tardar varios minutos (bajada de Drive + analisis de
+    El analisis puede tardar varios minutos (bajada de YouTube + analisis de
     audio). Puedes cerrar esta pagina y volver luego: los clips quedan
     publicados en el release del repositorio. La descarga directa desde
-    YouTube a veces la bloquea el propio YouTube; en ese caso usa el enlace
-    y bajalo en tu telefono. Los clips son fragmentos del video original;
+    YouTube a veces la bloquea el propio YouTube; en ese caso pega tambien
+    el enlace de Drive como respaldo. Los clips son fragmentos del video original;
     para publicarlos en Facebook conviene usar conciertos grabados por fans
     o de TV.
   </footer>
