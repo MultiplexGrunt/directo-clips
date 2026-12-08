@@ -3,86 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Directo Clips — Virales y mejores momentos para Reels</title>
+<title>Directo Clips — Mejores momentos para Reels</title>
 <style>
-  :root { --bg:#0F0E08; --cream:#F1D796; --gold:#F2B01E; --gold2:#FFCD28; --card:#1B1912; --muted:#A99F83; --line:#2E2A1E; }
+  :root {
+    --bg:#FAFAF8;
+    --surface:#FFFFFF;
+    --text:#1C1C1A;
+    --muted:#6E6E68;
+    --line:#E4E4DE;
+    --accent:#0F766E;
+    --accent-soft:#EAF3F1;
+    --accent-text:#0B5E57;
+    --danger:#B3261E;
+    --danger-bg:#FDF0EE;
+    --danger-line:#F0D5D0;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:720px; margin:0 auto; padding:28px 18px 60px; }
-  h1 { margin:0; font-size:30px; letter-spacing:.5px; }
-  h1 span { color:var(--gold); }
-  p.sub { color:var(--muted); margin:8px 0 24px; line-height:1.5; }
-  h2 { font-size:20px; margin:28px 0 4px; }
-  h2 span { color:var(--gold); }
-  p.sec { color:var(--muted); font-size:14px; margin:0 0 14px; line-height:1.5; }
-  label { display:block; font-size:13px; color:var(--cream); margin:16px 0 6px; }
-  input[type=url] { width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:16px; }
-  input[type=url]:focus { outline:2px solid var(--gold); border-color:var(--gold); }
-  .hint { color:var(--muted); font-size:13px; margin:6px 0 0; line-height:1.5; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:680px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { margin:0; font-size:30px; font-weight:800; letter-spacing:-.5px; }
+  h1 span { color:var(--accent); }
+  p.sub { color:var(--muted); margin:10px 0 32px; line-height:1.6; font-size:15.5px; }
+  h2 { font-size:19px; margin:40px 0 6px; font-weight:700; letter-spacing:-.3px; }
+  p.sec { color:var(--muted); font-size:14px; margin:0 0 16px; line-height:1.6; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--text); margin:18px 0 6px; }
+  input[type=url] { width:100%; padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:16px; }
+  input[type=url]:focus { outline:2px solid var(--accent); border-color:var(--accent); }
+  .hint { color:var(--muted); font-size:13px; margin:6px 0 0; line-height:1.6; }
   .row { display:flex; gap:12px; }
   .row > div { flex:1; }
-  select { width:100%; padding:11px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:15px; }
-  button.go { width:100%; margin-top:22px; padding:15px; border:0; border-radius:12px; background:var(--gold); color:#111; font-size:17px; font-weight:700; cursor:pointer; }
+  select { width:100%; padding:11px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:15px; }
+  button.go { width:100%; margin-top:24px; padding:14px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
   button.go:disabled { opacity:.55; cursor:wait; }
-  #status { margin-top:22px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); display:none; line-height:1.5; }
-  #status .spin { display:inline-block; width:14px; height:14px; border:2px solid var(--gold); border-top-color:transparent; border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px; margin-right:8px; }
+  #status { margin-top:24px; padding:16px 18px; border:1px solid var(--line); border-radius:10px; background:var(--surface); display:none; line-height:1.6; }
+  #status .spin { display:inline-block; width:13px; height:13px; border:2px solid var(--accent); border-top-color:transparent; border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px; margin-right:8px; }
   @keyframes sp { to { transform:rotate(360deg); } }
-  #error { margin-top:16px; padding:14px 16px; border:1px solid #7a2b20; border-radius:12px; background:#2a130e; color:#ffb4a6; display:none; line-height:1.5; }
-  #results { margin-top:26px; display:none; }
-  #results h2 { font-size:20px; margin:0 0 4px; }
-  #results .vmeta { color:var(--muted); font-size:14px; margin:0 0 16px; }
-  .clip { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:16px; margin-bottom:12px; }
+  #status .runlink { font-size:13px; color:var(--muted); margin-top:10px; }
+  #status .runlink a { color:var(--accent); }
+  .steps { list-style:none; margin:12px 0 0; padding:0; }
+  .steps li { display:flex; gap:10px; align-items:baseline; padding:5px 0; color:var(--muted); font-size:14.5px; }
+  .steps li .mark { width:18px; text-align:center; flex:none; font-weight:700; }
+  .steps li.done { color:var(--text); }
+  .steps li.done .mark { color:var(--accent); }
+  .steps li.active { color:var(--text); font-weight:600; }
+  .steps li.active .mark { color:var(--accent); }
+  .steps li.failed { color:var(--danger); font-weight:600; }
+  .steps li.failed .mark { color:var(--danger); }
+  #error { margin-top:16px; padding:14px 16px; border:1px solid var(--danger-line); border-radius:10px; background:var(--danger-bg); color:var(--danger); display:none; line-height:1.6; }
+  #error a { color:var(--danger); }
+  #results { margin-top:28px; display:none; }
+  #results h2 { font-size:19px; margin:0 0 4px; }
+  #results .vmeta { color:var(--muted); font-size:14px; margin:0 0 16px; line-height:1.6; }
+  .clip { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:16px; margin-bottom:12px; }
   .clip .top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
-  .clip .rank { font-size:22px; font-weight:800; color:var(--gold); }
-  .clip .time { font-size:15px; color:var(--cream); }
+  .clip .rank { font-size:21px; font-weight:800; color:var(--accent); }
+  .clip .time { font-size:15px; color:var(--text); }
   .clip .reason { color:var(--muted); font-size:14px; margin:6px 0 10px; }
-  .bar { height:6px; border-radius:3px; background:#2E2A1E; overflow:hidden; margin-bottom:12px; }
-  .bar i { display:block; height:100%; background:var(--gold); }
+  .bar { height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin-bottom:12px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
   .clip .actions { display:flex; gap:8px; flex-wrap:wrap; }
-  .clip a.dl, .clip button.cp { padding:9px 14px; border-radius:9px; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
-  .clip a.dl { background:var(--gold); color:#111; }
-  .clip button.cp { background:transparent; color:var(--cream); border:1px solid var(--line); }
+  .clip a.dl, .clip button.cp { padding:9px 14px; border-radius:8px; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
+  .clip a.dl { background:var(--accent); color:#fff; }
+  .clip button.cp { background:transparent; color:var(--text); border:1px solid var(--line); }
   .clip a.yt { color:var(--muted); font-size:13px; align-self:center; }
-  .feed { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:520px) { .feed { grid-template-columns:1fr; } }
-  .vcard { border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; display:flex; flex-direction:column; }
-  .vcard img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#000; }
-  .vcard .body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
-  .vcard .t { font-size:15px; font-weight:700; line-height:1.35; }
-  .vcard .m { color:var(--muted); font-size:13px; }
-  .vcard .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:8px; }
-  .vcard a.ytb, .vcard button.dlv { padding:8px 12px; border-radius:9px; font-size:13.5px; font-weight:600; text-decoration:none; cursor:pointer; }
-  .vcard a.ytb { background:transparent; color:var(--cream); border:1px solid var(--line); }
-  .vcard button.dlv { background:var(--gold); color:#111; border:0; }
-  .vcard button.dlv:disabled { opacity:.55; cursor:wait; }
-  .vcard .dlmsg { font-size:13px; color:var(--muted); line-height:1.45; }
-  .vcard .dlmsg a { color:var(--gold); }
-  #feed-note { color:var(--muted); font-size:13.5px; line-height:1.55; border:1px dashed var(--line); border-radius:12px; padding:12px 14px; }
-  footer { margin-top:34px; color:var(--muted); font-size:12.5px; line-height:1.6; }
+  .job { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:14px 16px; margin-bottom:10px; cursor:pointer; }
+  .job.active { border-color:var(--accent); }
+  .job .jt { font-size:14.5px; font-weight:600; line-height:1.4; word-break:break-word; }
+  .job .jm { color:var(--muted); font-size:13px; margin-top:5px; line-height:1.5; }
+  .job .jacts { display:flex; gap:14px; margin-top:9px; flex-wrap:wrap; }
+  .job .jacts a, .job .jacts button { font-size:13.5px; font-weight:600; color:var(--accent); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; }
+  .job .jacts button.del { color:var(--muted); font-weight:500; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:700; }
+  .pill.queued { background:#EFEFEA; color:var(--muted); }
+  .pill.working { background:var(--accent-soft); color:var(--accent-text); }
+  .pill.done { background:var(--accent); color:#fff; }
+  .pill.failed { background:var(--danger-bg); color:var(--danger); }
+  .empty { color:var(--muted); font-size:14px; line-height:1.6; border:1px dashed var(--line); border-radius:10px; padding:16px; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; line-height:1.7; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>DIRECTO <span>CLIPS</span></h1>
-  <p class="sub">Los videos mas virales del mundo y sus mejores momentos
-  cortados en vertical, listos para subir a Reels. Pega el link de
-  YouTube y la app baja el video directo y usa las propias metricas del
-  video (lo mas repetido, los picos de energia y lo mas comentado) para
-  sacar los cortes. Si YouTube bloquea la descarga, sube el video a tu
-  Drive y pega ese enlace como respaldo.</p>
-
-  <h2>Virales <span>ahora</span></h2>
-  <p class="sec">Los videos mas vistos del momento en todo el mundo. Toca
-  “Bajar video” para intentarlo directo desde aqui, o abre el enlace y
-  bajalo en tu telefono como siempre.</p>
-  <div id="feed-note" style="display:none"></div>
-  <div class="feed" id="feed"></div>
-
-  <h2>Procesa <span>tu video</span></h2>
-  <p class="sec">Pega el link de YouTube y listo: la app baja el video
-  directo y saca los cortes. Si la descarga directa falla, baja el video
-  en tu telefono, subelo a tu Drive y pega ese enlace abajo como
-  respaldo.</p>
+  <h1>Directo <span>Clips</span></h1>
+  <p class="sub">Pega el link de YouTube y la app baja el video directo y
+  saca sus mejores momentos en vertical, listos para subir a Reels. Si
+  YouTube bloquea la descarga, sube el video a tu Drive y pega ese enlace
+  como respaldo.</p>
 
   <form id="form">
     <label for="yturl">Link de YouTube</label>
@@ -90,11 +96,11 @@
     <label for="driveurl">Link de Google Drive (opcional — solo si falla la descarga de YouTube)</label>
     <input id="driveurl" type="url" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
     <p class="hint">Solo necesario si YouTube bloquea la descarga directa.
-    El archivo debe ser publico: en Drive, “Compartir” →
+    El archivo debe ser público: en Drive, “Compartir” →
     “Cualquier persona con el enlace”. Sin eso el sistema no puede bajarlo.</p>
     <div class="row">
       <div>
-        <label for="clips">Cuantos clips</label>
+        <label for="clips">Cuántos clips</label>
         <select id="clips">
           <option value="3">3 clips</option>
           <option value="5" selected>5 clips</option>
@@ -103,7 +109,7 @@
         </select>
       </div>
       <div>
-        <label for="length">Duracion de cada clip</label>
+        <label for="length">Duración de cada clip</label>
         <select id="length">
           <option value="15">15 segundos</option>
           <option value="30" selected>30 segundos</option>
@@ -119,14 +125,17 @@
   <div id="error"></div>
   <div id="results"></div>
 
+  <h2>Mis trabajos</h2>
+  <p class="sec">Los trabajos que envíes quedan guardados en este navegador:
+  puedes salir de la página y volver luego, la cola y los resultados siguen
+  aquí. Toca un trabajo terminado para volver a ver sus clips.</p>
+  <div id="jobs"></div>
+
   <footer>
-    El analisis puede tardar varios minutos (bajada de YouTube + analisis de
-    audio). Puedes cerrar esta pagina y volver luego: los clips quedan
-    publicados en el release del repositorio. La descarga directa desde
-    YouTube a veces la bloquea el propio YouTube; en ese caso pega tambien
-    el enlace de Drive como respaldo. Los clips son fragmentos del video original;
-    para publicarlos en Facebook conviene usar conciertos grabados por fans
-    o de TV.
+    El análisis puede tardar varios minutos (bajada de YouTube + análisis de
+    audio). Los clips quedan publicados en el release de GitHub de cada
+    trabajo. La descarga directa desde YouTube a veces la bloquea el propio
+    YouTube; en ese caso pega también el enlace de Drive como respaldo.
   </footer>
 </div>
 <script src="app.js"></script>
