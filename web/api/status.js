@@ -26,6 +26,7 @@ export default async function handler(req, res) {
   if (rel.ok) {
     const release = await rel.json();
     const assets = (release.assets || []).map((a) => ({
+      id: a.id,
       name: a.name,
       download_url: a.browser_download_url,
       size: a.size,
