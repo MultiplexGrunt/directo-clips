@@ -9,8 +9,8 @@ export default async function handler(req, res) {
   if (!youtube_url || !/youtu\.?be/.test(youtube_url)) {
     return res.status(400).json({ error: "URL de YouTube inválida" });
   }
-  if (mode === "clips" && (!drive_url || !/drive\.google\.com/.test(drive_url))) {
-    return res.status(400).json({ error: "Falta el enlace de Google Drive con el video" });
+  if (mode === "clips" && drive_url && !/drive\.google\.com/.test(drive_url)) {
+    return res.status(400).json({ error: "El enlace de Google Drive no es válido" });
   }
   const token = process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPO || "MultiplexGrunt/directo-clips";
