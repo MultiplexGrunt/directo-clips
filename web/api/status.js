@@ -1,3 +1,10 @@
+// GET /api/status?tag=<tag>&since=<ISO>
+// Devuelve el estado de un trabajo: si el release ya existe (done con
+// los clips), o como va la corrida del workflow en GitHub Actions:
+// estado, conclusion, paso actual, enlace al run y, si fallo, que paso
+// fallo y por que. El frontend guarda el trabajo en localStorage y
+// reanuda el polling al volver a entrar, asi que este endpoint es la
+// fuente de verdad del estado.
 export default async function handler(req, res) {
   const { tag, since } = req.query || {};
   const token = process.env.GITHUB_TOKEN;
@@ -58,21 +65,98 @@ export default async function handler(req, res) {
     }
     // Release existe pero sin los archivos esperados: la corrida termino
     // sin producir nada util.
-    return res.status(200).json({ status: "failed" });
+    return res.status(200).json({ status: "failed", failed_reason: "La corrida terminó pero no publicó ningún clip ni video." });
   }
 
   // 2. Si no, ¿cómo va la corrida del workflow?
-  const runs = await gh(`/repos/${repo}/actions/workflows/clip.yml/runs?per_page=5`);
+  // El tag no viene en la API de runs, asi que se busca la corrida de
+  // workflow_dispatch creada a partir de `since` (con 2 min de tolerancia
+  // por diferencia de relojes). Si hay varias, la mas antigua despues de
+  // `since` es la de este trabajo.
+  const runs = await gh(`/repos/${repo}/actions/workflows/clip.yml/runs?per_page=10`);
   if (runs.ok) {
     const data = await runs.json();
-    const list = (data.workflow_runs || []).filter((r) => !since || r.created_at >= since);
-    const run = list[0];
+    const sinceMs = since ? Date.parse(since) : 0;
+    const list = (data.workflow_runs || []).filter(
+      (r) =>
+        r.event === "workflow_dispatch" &&
+        (!sinceMs || Date.parse(r.created_at) >= sinceMs - 120000)
+    );
+    const run = list[list.length - 1];
     if (run) {
-      if (run.status === "completed" && run.conclusion !== "success") {
-        return res.status(200).json({ status: "failed" });
+      const out = {
+        status: run.status, // queued | in_progress | completed | waiting | requested
+        conclusion: run.conclusion,
+        run_url: run.html_url,
+        run_id: run.id,
+        created_at: run.created_at,
+      };
+      // Detalle de pasos del job que de verdad corre (los demas quedan
+      // "skipped" por el `if` del modo).
+      const jobs = await gh(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=10`);
+      if (jobs.ok) {
+        const jd = await jobs.json();
+        const job = (jd.jobs || []).find((j) => j.conclusion !== "skipped") || (jd.jobs || [])[0];
+        if (job) {
+          out.job_url = job.html_url;
+          const steps = (job.steps || []).map((s) => ({
+            name: s.name,
+            status: s.status,
+            conclusion: s.conclusion,
+          }));
+          out.steps = steps;
+          const current =
+            steps.find((s) => s.status === "in_progress") ||
+            steps.filter((s) => s.status === "completed").pop();
+          out.current_step = current ? current.name : null;
+          out.stage = stageFromStep(out.current_step, run.status);
+          const failed = steps.find(
+            (s) => s.conclusion === "failure" || s.conclusion === "cancelled"
+          );
+          if (failed) {
+            out.failed_step = failed.name;
+            out.failed_reason =
+              failed.conclusion === "cancelled"
+                ? `El paso "${failed.name}" se canceló antes de terminar.`
+                : `El paso "${failed.name}" terminó con error.`;
+          }
+        }
       }
-      return res.status(200).json({ status: run.status });
+      if (run.status === "completed" && run.conclusion !== "success") {
+        return res.status(200).json({
+          ...out,
+          status: "failed",
+          failed_reason:
+            out.failed_reason ||
+            "La corrida terminó sin éxito. Revisa el enlace al run para ver el log.",
+        });
+      }
+      if (!out.stage) out.stage = run.status === "queued" ? "queued" : "working";
+      return res.status(200).json(out);
     }
   }
-  return res.status(200).json({ status: "queued" });
+  return res.status(200).json({ status: "queued", stage: "queued" });
+}
+
+// Traduce el nombre del paso de GitHub a una etapa que el frontend
+// muestra como "En cola → Descargando → Analizando → Cortando →
+// Publicando → Listo".
+function stageFromStep(stepName, runStatus) {
+  if (!stepName) return runStatus === "queued" ? "queued" : "working";
+  const map = [
+    ["Validar entradas", "queued"],
+    ["Herramientas", "preparing"],
+    ["Conseguir video", "downloading"],
+    ["Bajar video de YouTube", "downloading"],
+    ["Metricas de YouTube", "analyzing"],
+    ["Analizar y cortar", "cutting"],
+    ["Publicar clips", "publishing"],
+    ["Publicar video", "publishing"],
+    ["Actualizar virales", "working"],
+    ["Publicar cambios", "working"],
+  ];
+  for (const [prefix, stage] of map) {
+    if (stepName.startsWith(prefix)) return stage;
+  }
+  return "working";
 }
