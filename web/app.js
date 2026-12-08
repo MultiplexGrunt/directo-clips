@@ -331,7 +331,7 @@ function renderResults(job) {
     const pct = Math.round((c.score || 0) * 100);
     const isSel = sel.includes(c.file);
     html += `<div class="clip ${isSel ? "selected" : ""}" data-file="${escapeHtml(c.file)}">
-      ${a ? `<video controls preload="metadata" src="${escapeHtml(a.download_url)}"></video>` : ""}
+      ${a ? `<video controls preload="metadata" src="/api/asset?tag=${encodeURIComponent(job.tag)}&amp;name=${encodeURIComponent(c.file)}"></video>` : ""}
       <label class="sel"><input type="checkbox" data-file="${escapeHtml(c.file)}" ${isSel ? "checked" : ""}> Seleccionar para publicar</label>
       <div class="top"><span class="rank">#${c.rank}</span>
       <span class="time">${escapeHtml(c.start_hms)} &ndash; ${escapeHtml(c.end_hms)} &middot; ${clipDuration(c)}</span></div>
