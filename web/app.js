@@ -181,11 +181,11 @@ async function poll(tag, since) {
       clearInterval(pollTimer);
       goBtn.disabled = false;
       goBtn.textContent = "Sacar los mejores momentos";
-      showError("El analisis fallo. Revisa que el link de Drive sea publico (cualquier persona con el enlace) y que el link de YouTube sea un video publico, e intentalo de nuevo.");
+      showError("El analisis fallo. Revisa que el link de YouTube sea un video publico. Si YouTube bloqueo la descarga, sube el video a tu Drive (publico) y pega ese enlace tambien, e intentalo de nuevo.");
       return;
     }
     const stage = d.status === "queued" ? "En cola, esperando un trabajador libre…"
-      : d.status === "in_progress" ? "Bajando tu video de Drive y cortando los clips…"
+      : d.status === "in_progress" ? "Bajando tu video y cortando los clips…"
       : "Trabajando…";
     showStatus(`<span class="spin"></span>${stage} (${elapsed()})<br><span style="color:var(--muted);font-size:13px">Puede tardar varios minutos. Puedes cerrar y volver luego: los clips quedan guardados.</span>`);
   } catch (e) {
@@ -204,8 +204,8 @@ form.addEventListener("submit", async (e) => {
     showError("Ese link no parece de YouTube. Pega la URL completa del video.");
     return;
   }
-  if (!/drive\.google\.com/.test(drive_url)) {
-    showError("Ese link no parece de Google Drive. Sube el video a tu Drive y pega el enlace para compartir.");
+  if (drive_url && !/drive\.google\.com/.test(drive_url)) {
+    showError("Ese link no parece de Google Drive. Si lo pegas, debe ser el enlace para compartir del archivo.");
     return;
   }
   goBtn.disabled = true;
