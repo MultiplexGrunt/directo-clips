@@ -166,7 +166,8 @@ function renderJobs() {
   }
   jobsEl.innerHTML = jobs.map((j) => {
     const title = (j.video && j.video.title) || j.youtube_url;
-    const meta = `${fmtDate(j.startedAt)} · ${j.mode === "download" ? "Descarga" : j.clips + " clips de " + j.length + " s"}`;
+    const selCount = (j.selected || []).length;
+    const meta = `${fmtDate(j.startedAt)} · ${j.mode === "download" ? "Descarga" : j.clips + " clips de " + j.length + " s"}${selCount ? ` · ${selCount} seleccionados` : ""}`;
     const acts = [];
     if (j.status === "done" && j.mode !== "download") {
       acts.push(`<button data-act="show" data-tag="${escapeHtml(j.tag)}">Ver resultados</button>`);
@@ -215,6 +216,92 @@ function renderJobs() {
 }
 
 // ---------- Resultados de clips ----------
+function clipDuration(c) {
+  const d = (Number(c.end) || 0) - (Number(c.start) || 0);
+  return d > 0 ? `${d} s` : "";
+}
+function selectedFiles(job) {
+  return Array.isArray(job.selected) ? job.selected : [];
+}
+function showNote(msg) {
+  const el = document.getElementById("note");
+  if (!el) return;
+  el.style.display = "block";
+  el.textContent = msg;
+}
+function renderSelectedSummary(job) {
+  const el = document.getElementById("selsum");
+  if (!el) return;
+  const sel = selectedFiles(job);
+  const btn = document.getElementById("del-sel");
+  if (btn) {
+    btn.disabled = sel.length === 0;
+    btn.textContent = sel.length ? `Borrar seleccionados (${sel.length})` : "Borrar seleccionados";
+  }
+  if (!sel.length) {
+    el.innerHTML = `Marca los clips que quieras publicar: quedan guardados aquí y puedes decirme en el chat cuáles son por su número y momento.`;
+    return;
+  }
+  const items = sel.map((f) => {
+    const c = (job.moments || []).find((m) => m.file === f);
+    const a = (job.assets || []).find((x) => x.name === f);
+    const label = c ? `#${c.rank} (${c.start_hms}–${c.end_hms})` : f;
+    return `<strong>${escapeHtml(label)}</strong>${a ? ` · <a href="${escapeHtml(a.download_url)}" target="_blank" rel="noopener">enlace directo</a>` : ""}`;
+  }).join("<br>");
+  el.innerHTML = `Seleccionados para publicar:<br>${items}`;
+}
+
+async function deleteSelected(tag) {
+  const job = loadJobs().find((j) => j.tag === tag);
+  if (!job) return;
+  const sel = selectedFiles(job);
+  if (!sel.length) return;
+  const lines = sel.map((f) => {
+    const c = (job.moments || []).find((m) => m.file === f);
+    return c ? `#${c.rank} (${c.start_hms}–${c.end_hms})` : f;
+  });
+  if (!confirm(`¿Borrar ${sel.length} clip(s)?\n${lines.join("\n")}\nSe eliminarán del release de GitHub y de esta lista.`)) return;
+  // Refrescar el trabajo para tener el id de cada asset (lo devuelve /api/status).
+  let fresh = job;
+  try { fresh = await pollJob(job); } catch (e) { /* se sigue con lo guardado */ }
+  let deleted = 0;
+  let failed = 0;
+  for (const f of sel) {
+    const a = (fresh.assets || []).find((x) => x.name === f);
+    try {
+      if (!a || !a.id) throw new Error("sin id de asset");
+      const r = await fetch("/api/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: job.tag, asset_id: a.id, asset_name: f }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "No se pudo borrar");
+      deleted++;
+    } catch (e) {
+      failed++;
+    }
+  }
+  // Quitar de la vista y del registro local (aunque alguno falle en
+  // GitHub), y no dejar que un estado posterior lo resucite.
+  const cur = loadJobs().find((j) => j.tag === tag) || fresh;
+  const removed = sel;
+  const next = Object.assign({}, cur, {
+    moments: (cur.moments || []).filter((m) => !removed.includes(m.file)),
+    assets: (cur.assets || []).filter((a) => !removed.includes(a.name)),
+    selected: selectedFiles(cur).filter((f) => !removed.includes(f)),
+    deletedClips: [...(cur.deletedClips || []), ...removed],
+  });
+  const saved = upsertJob(next);
+  renderResults(saved);
+  renderJobs();
+  showNote(
+    deleted
+      ? `Se borraron ${deleted} clip(s) del release.${failed ? ` ${failed} no se pudieron borrar de GitHub pero se quitaron de la lista.` : ""}`
+      : "No se pudo borrar de GitHub; los clips se quitaron de la lista."
+  );
+}
+
 function renderResults(job) {
   if (job.mode === "download") {
     resultsEl.innerHTML = `<h2>Video listo</h2>
@@ -228,18 +315,26 @@ function renderResults(job) {
   }
   const data = job;
   const v = data.video || {};
-  const clips = data.moments || [];
+  const deleted = job.deletedClips || [];
+  const clips = (data.moments || []).filter((c) => !deleted.includes(c.file));
   const assets = {};
   for (const a of data.assets || []) assets[a.name] = a;
-  let html = `<h2>${escapeHtml(v.title || "Video")}</h2>
+  const sel = selectedFiles(job);
+  let html = `<div class="note" id="note"></div>
+    <h2>${escapeHtml(v.title || "Video")}</h2>
     <p class="vmeta">${escapeHtml(v.duration_hms || "")} &middot; ${Number(v.view_count || 0).toLocaleString("es-MX")} vistas
-    &middot; ${v.heatmap_available ? "con gráfico de Más reproducido" : "sin gráfico de Más reproducido (se usó volumen y comentarios)"}</p>`;
+    &middot; ${v.heatmap_available ? "con gráfico de Más reproducido" : "sin gráfico de Más reproducido (se usó volumen y comentarios)"}</p>
+    <div class="delbar"><button class="danger" id="del-sel" ${sel.length ? "" : "disabled"}>Borrar seleccionados${sel.length ? ` (${sel.length})` : ""}</button></div>
+    <p class="selsum" id="selsum"></p>`;
   clips.forEach((c) => {
     const a = assets[c.file];
     const pct = Math.round((c.score || 0) * 100);
-    html += `<div class="clip">
+    const isSel = sel.includes(c.file);
+    html += `<div class="clip ${isSel ? "selected" : ""}" data-file="${escapeHtml(c.file)}">
+      ${a ? `<video controls preload="metadata" src="${escapeHtml(a.download_url)}"></video>` : ""}
+      <label class="sel"><input type="checkbox" data-file="${escapeHtml(c.file)}" ${isSel ? "checked" : ""}> Seleccionar para publicar</label>
       <div class="top"><span class="rank">#${c.rank}</span>
-      <span class="time">${escapeHtml(c.start_hms)} &ndash; ${escapeHtml(c.end_hms)}</span></div>
+      <span class="time">${escapeHtml(c.start_hms)} &ndash; ${escapeHtml(c.end_hms)} &middot; ${clipDuration(c)}</span></div>
       <div class="reason">${escapeHtml(c.reason)} &middot; puntaje ${pct}/100</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="actions">
@@ -252,6 +347,23 @@ function renderResults(job) {
   html += `<p class="vmeta">También están en el <a href="${escapeHtml(data.release_url || "")}" target="_blank" rel="noopener" style="color:var(--accent)">release de GitHub</a>.</p>`;
   resultsEl.innerHTML = html;
   resultsEl.style.display = "block";
+  resultsEl.querySelectorAll("input[type=checkbox][data-file]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const file = cb.getAttribute("data-file");
+      const cur = loadJobs().find((j) => j.tag === job.tag) || job;
+      let selected = selectedFiles(cur);
+      if (cb.checked) {
+        if (!selected.includes(file)) selected = [...selected, file];
+      } else {
+        selected = selected.filter((f) => f !== file);
+      }
+      const saved = upsertJob(Object.assign({}, cur, { selected }));
+      const card = resultsEl.querySelector(`.clip[data-file="${file}"]`);
+      if (card) card.classList.toggle("selected", cb.checked);
+      renderSelectedSummary(saved);
+      renderJobs();
+    });
+  });
   resultsEl.querySelectorAll("button.cp").forEach((b) => {
     b.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(b.dataset.url); b.textContent = "Copiado"; }
@@ -259,6 +371,9 @@ function renderResults(job) {
       setTimeout(() => { b.textContent = "Copiar enlace"; }, 2000);
     });
   });
+  const delBtn = document.getElementById("del-sel");
+  if (delBtn) delBtn.addEventListener("click", () => deleteSelected(job.tag));
+  renderSelectedSummary(job);
 }
 
 // ---------- Seguimiento (polling) ----------
@@ -280,9 +395,10 @@ async function pollJob(job) {
     if (d.status === "done") {
       next.status = "done";
       next.release_url = d.release_url;
-      next.assets = d.assets || [];
+      const deleted = job.deletedClips || [];
+      next.assets = (d.assets || []).filter((a) => !deleted.includes(a.name));
       next.video = d.video || {};
-      next.moments = d.moments || [];
+      next.moments = (d.moments || []).filter((m) => !deleted.includes(m.file));
       if (d.mode === "download") {
         next.download_url = d.download_url;
         next.file_name = d.file_name;
