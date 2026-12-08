@@ -66,6 +66,17 @@
   .clip a.dl { background:var(--accent); color:#fff; }
   .clip button.cp { background:transparent; color:var(--text); border:1px solid var(--line); }
   .clip a.yt { color:var(--muted); font-size:13px; align-self:center; }
+  .clip video { width:100%; border-radius:8px; background:#000; display:block; margin-bottom:12px; }
+  .clip.selected { border-color:var(--accent); background:var(--accent-soft); }
+  .sel { display:flex; gap:8px; align-items:center; font-size:13.5px; font-weight:600; margin-bottom:12px; cursor:pointer; }
+  .sel input { accent-color:var(--accent); width:16px; height:16px; cursor:pointer; }
+  .delbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:18px 0 4px; }
+  button.danger { background:transparent; color:var(--danger); border:1px solid var(--danger-line); padding:9px 14px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; }
+  button.danger:disabled { opacity:.45; cursor:not-allowed; }
+  .selsum { font-size:13.5px; color:var(--muted); line-height:1.7; margin:10px 0 0; }
+  .selsum a { color:var(--accent); }
+  .selsum strong { color:var(--text); }
+  .note { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--accent-soft); color:var(--accent-text); font-size:14px; line-height:1.6; display:none; }
   .job { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:14px 16px; margin-bottom:10px; cursor:pointer; }
   .job.active { border-color:var(--accent); }
   .job .jt { font-size:14.5px; font-weight:600; line-height:1.4; word-break:break-word; }
