@@ -3,10 +3,13 @@
 
 Dos modos:
   1. --url URL : descarga el video de YouTube y lo analiza (modo original;
-     hoy YouTube bloquea la descarga con el experimento SABR-only).
+     el bloqueo SABR-only de dic 2026 ya no se da en esta VM desde
+     2026-12-07: yt-dlp 2026.10.26 descarga con selectores de formato con
+     fallback; Drive queda como respaldo en fetch_video.py).
   2. --file VIDEO --metrics METRICS.json [--url URL] : usa un archivo de
-     video ya descargado (p. ej. el que Oscar subio a su Drive) y las
-     metricas del video en YouTube pre-obtenidas con
+     video ya descargado (p. ej. de YouTube con fetch_video.py, o el que
+     Oscar subio a su Drive) y las metricas del video en YouTube
+     pre-obtenidas con
      `yt-dlp --skip-download --dump-json --write-comments URL`
      (heatmap, comentarios, capitulos). Si no hay metricas, se usa solo
      la energia del audio. Este es el modo del pivote 2026-12-02: YouTube
@@ -92,13 +95,25 @@ def get_info(url):
 
 
 def download_video(url, out_path):
+    """Descarga con yt-dlp probando varios selectores de formato en orden.
+    El generico bv+ba a veces no encuentra formato (sin runtime JS faltan
+    algunos); 134+140 esta verificado el 2026-12-07 en esta VM."""
     print("Descargando video (max 720p)...", flush=True)
-    r = ytdlp(["-f", "bv[height<=720]+ba/b[height<=720]",
-               "--merge-output-format", "mp4",
-               "-o", out_path, url], timeout=3600)
-    if r.returncode != 0 or not os.path.exists(out_path):
-        raise SystemExit("No se pudo descargar el video: " + r.stderr.strip()[-500:])
-    print("Video descargado:", os.path.getsize(out_path), "bytes", flush=True)
+    selectors = ("bv[height<=720]+ba/b[height<=720]",
+                 "134+140",
+                 "best[height<=720]/best")
+    last_err = ""
+    for sel in selectors:
+        r = ytdlp(["-f", sel, "--merge-output-format", "mp4",
+                   "-o", out_path, url], timeout=3600)
+        if (r.returncode == 0 and os.path.exists(out_path)
+                and os.path.getsize(out_path) > 0):
+            print(f"Video descargado con formato {sel}:",
+                  os.path.getsize(out_path), "bytes", flush=True)
+            return
+        last_err = (r.stderr or "").strip()[-500:]
+        print(f"Selector {sel} fallo; probando siguiente...", flush=True)
+    raise SystemExit("No se pudo descargar el video: " + last_err)
 
 
 def download_subs(url, out_base):
